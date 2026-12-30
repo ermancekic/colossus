@@ -42,7 +42,7 @@ export const weatherWorry = (hud: Hud): WeatherWorry[] =>
  * its place while its gusts come and go, and any other weather comes before what
  * has been the matter all along.
  */
-const weightOf = ({ code, level }: Worry) => {
+export const weightOf = ({ code, level }: Worry): number => {
   if (code === 'frost_near') return 5;
   if (code === 'swims') return 4;
   if (code === 'weather') return level > 1 ? 2.5 : 1.5;

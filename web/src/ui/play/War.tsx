@@ -5,6 +5,7 @@ import { byMenace } from '../../world/war/foe-looks';
 import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
 import { Bar } from '../parts/Bar';
+import { Keyed } from '../parts/Keyed';
 import { Icon, type IconName } from '../parts/Sprite';
 import { seenHints } from '../settings';
 import { BurnRoad, canBurn } from './BurnRoad';
@@ -14,6 +15,7 @@ import { againstDry, isDark, isDry } from './dunes';
 import { Hosts } from './Hosts';
 import { Hush, isHush } from './Hush';
 import type { Words } from './sky';
+import { BUILDING_ICONS, buildingKinds } from './tables';
 import { againstHosts, isHosted } from './wood';
 
 /** So long it has to be able to hurry before haste is any advice, in ticks. Once a chain holds, that pulls at it besides. */
@@ -80,7 +82,7 @@ function Foes({ foes }: { foes: readonly FoeCount[] }) {
   );
 }
 
-/** Below the belt: who is coming, from where and when, and the one thing that helps now. */
+/** Below the belt: who is coming and when, the one thing that helps now, and what we have against them. */
 export function Coming({ fire }: { fire: boolean }) {
   const raid = useHud(comingOf);
   const worst = raid && worstOf(raid.foes);
@@ -104,30 +106,53 @@ export function Coming({ fire }: { fire: boolean }) {
   if (!raid) return null;
   const { icon, title } = faceOf(raid);
   const single = raid.foes.length === 1 && raid.foes[0]!.count === 1;
+  const side = raid.ahead ? t.war.ahead : t.war.behind;
   return (
     <section className="cloth-panel threat" role="alert">
       <Icon name={icon} className="twice" />
       <div>
         <span className="threat-title">
           <strong className="big">{title}</strong>
-          {!single && <Foes foes={raid.foes} />}
+          {!single && worst && <Foes foes={raid.foes} />}
         </span>
-        <span className="anger">
-          {worst ? (
-            <span>{raid.ahead ? t.war.ahead : t.war.behind}</span>
-          ) : (
-            <span data-tip={t.war.uncountedAbout}>{t.war.uncounted}</span>
-          )}
-          <Bar value={share * 1000} tone="poor" label={title} text={t.format.span(raid.ticks)} />
+        <span className="anger" data-tip={worst ? side : `${side}\n${t.war.uncountedAbout}`}>
+          <Bar value={share * 1000} tone="poor" label={`${title} ${side}`} text={t.format.span(raid.ticks)} />
           <strong>{t.format.span(raid.ticks)}</strong>
         </span>
         <p>
-          {advice}
-          {!looks && <span className="soft"> {t.war.look(raid.ahead)}</span>}
+          <Keyed text={advice} />
+          {!looks && (
+            <span className="soft">
+              {' '}
+              <Keyed text={t.war.look(raid.ahead)} />
+            </span>
+          )}
         </p>
         {fire && <BurnRoad />}
       </div>
+      {worst && <Counters foe={worst} />}
     </section>
+  );
+}
+
+/** What of ours is made for the worst of them. What we do not have is only a shadow, and something to think of before the next time. */
+function Counters({ foe }: { foe: FoeKind }) {
+  const { session } = useGame();
+  const { by } = session.catalog.counters.find((counter) => counter.foe === foe)!;
+  const standing = buildingKinds(session);
+  if (by.length === 0) return null;
+  return (
+    <span className="counters">
+      {by.map((kind) => {
+        const has = standing.has(kind);
+        const words = (has ? t.war.counters : t.war.lacks)(t.buildings[kind]);
+        return (
+          <span key={kind} className={has ? undefined : 'missing'} role="img" aria-label={words} data-tip={words}>
+            <Icon name={BUILDING_ICONS[kind]} />
+          </span>
+        );
+      })}
+    </span>
   );
 }
 

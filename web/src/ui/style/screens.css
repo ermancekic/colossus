@@ -209,9 +209,75 @@ progress::-moz-progress-bar {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
+.end-dialog.lost[open],
+.end-dialog.dark[open]:has(.road-end) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
 .end-dialog h2 {
   margin-right: 0;
   text-align: center;
+}
+/* The belt once more, from one end of the page to the other: how far it came, and what was missing. */
+.road-end {
+  position: relative;
+  padding-top: 28px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.road-end > .cloth {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.road-marks {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 28px;
+}
+/* What lies behind us is dark, as on every map. */
+.road-behind {
+  position: absolute;
+  top: 5px;
+  left: -4px;
+  height: 18px;
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.road-notch {
+  position: absolute;
+  top: 9px;
+  width: 2px;
+  height: 10px;
+  background: var(--straw);
+  opacity: 0.6;
+}
+.road-beast {
+  position: absolute;
+  top: 3px;
+  margin-left: -16px;
+}
+.road-best {
+  position: absolute;
+  top: 2px;
+  margin-left: -2px;
+  pointer-events: auto;
+}
+.road-goal {
+  position: absolute;
+  top: 3px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+}
+.road-goal > .sprite {
+  position: absolute;
+  inset: 0;
+}
+.road-goal > .sprite + .sprite {
+  inset: 3px;
+}
+.end-dialog > .road-end + .row {
+  margin-bottom: 12px;
 }
 .end-dialog.dark {
   --fill: var(--wood-deep);

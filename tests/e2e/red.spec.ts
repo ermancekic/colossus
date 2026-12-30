@@ -1,4 +1,4 @@
-import { button, controls, expect, fixture, hurryUntil, message, placeOnBack, test } from './player.ts';
+import { button, expect, fixture, hurryUntil, message, placeOnBack, test } from './player.ts';
 import { addFile, load, playFile } from '../support/game.ts';
 import { readyFor } from '../support/scenes.ts';
 
@@ -45,8 +45,7 @@ test('a red journey comes back from a save and from a file as red as it was', as
   await playFile(page, fixture('red'));
   await page.keyboard.press('Space');
   const red = page.getByRole('meter', { name: 'How red the beast is' });
-  const stage = controls(page, 'Shaggs').getByText('The Red Colossus');
-  await expect(stage).toBeVisible();
+  await expect(red).toHaveAttribute('aria-valuetext', /The Red Colossus/);
   const shade = (await red.getAttribute('aria-valuetext'))!;
 
   await page.keyboard.press('Escape');
@@ -65,7 +64,6 @@ test('a red journey comes back from a save and from a file as red as it was', as
   for (const name of ['Blood on the road', 'Out of the file']) {
     await load(page, name);
     await page.keyboard.press('Space');
-    await expect(stage).toBeVisible();
     await expect(red).toHaveAttribute('aria-valuetext', shade);
     await page.keyboard.press('Escape');
     await button(page, 'Save / Load').click();

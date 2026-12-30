@@ -187,14 +187,11 @@ button {
 }
 
 /* Words directly on the landscape. */
-.message,
 .belt-captions,
-.alert {
+.message {
   color: var(--white);
 }
-.message,
 .belt-captions,
-.alert,
 .opening,
 .crew,
 .cost b {

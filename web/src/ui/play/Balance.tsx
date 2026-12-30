@@ -47,7 +47,7 @@ function usePreview(): Pick<Spot, 'lean' | 'load'> | null {
   return then && !then.blocked ? then : null;
 }
 
-/** Balance and load, now and, while placing or improving, how they would be then. `small`: next to the blows. */
+/** Balance and load, now and, while placing or improving, how they would be then. Until then the beam speaks for itself. `small`: next to the blows. */
 export function Balance({ small = false }: { small?: boolean }) {
   const { lean, load, weight, comfort, weakness, tires, leaning, overloaded } = useHud((hud) => ({
     lean: hud.load.lean,
@@ -66,52 +66,48 @@ export function Balance({ small = false }: { small?: boolean }) {
   const tiring = tires >= NOTABLE_TOLL ? `\n${t.load.tires(tires)}` : '';
   const then = usePreview();
   const pin = (value: number) => ({ left: 48 + Math.round((value / 1000) * REACH) });
-  if (small) {
+  const leans = `${t.load.balance}: ${leanText(lean)}`;
+  const carries = `${t.load.load}: ${t.format.percent(load)}`;
+  const tone = overloaded ? 'lacking' : tiring ? 'costly' : undefined;
+  if (small)
     return (
       <div
         className="gauge small"
         tabIndex={0}
         role="img"
-        aria-label={`${t.load.balance}: ${leanText(lean)}`}
-        data-tip={`${t.load.balance}: ${leanText(lean)}\n${t.load.load}: ${t.format.percent(load)}${tiring}`}
+        aria-label={leans}
+        data-tip={`${leans}\n${carries}${tiring}`}
       >
         <span className="beam">
           <Sprite spec={ui.scale} />
           <Sprite spec={ui.scalePin} className="pin" style={pin(lean)} />
         </span>
-        <span className={leaning ? 'lean lacking' : 'lean'}>{leanText(lean)}</span>
-        <span className={overloaded ? 'change lacking' : tiring ? 'change costly' : 'change'}>
+        {leaning && <span className="lean lacking">{leanText(lean)}</span>}
+        <span className="load">
           <Icon name={overloaded ? 'warning' : 'weight'} />
-          {t.format.percent(load)}
+          <b className={tone}>{t.format.percent(load)}</b>
         </span>
       </div>
     );
-  }
   return (
     <div className="balance" data-teach="balance">
-      <div
-        className="gauge"
-        data-tip={`${t.load.balance}\n${t.load.about}`}
-        tabIndex={0}
-        role="img"
-        aria-label={`${t.load.balance}: ${leanText(lean)}`}
-      >
+      <div className="gauge" data-tip={`${leans}\n${t.load.about}`} tabIndex={0} role="img" aria-label={leans}>
         <span className="beam">
           <Sprite spec={ui.scale} />
           <Sprite spec={ui.scalePin} className={then ? 'pin faint' : 'pin'} style={pin(lean)} />
           {then && <Sprite spec={ui.scalePin} className="pin" style={pin(then.lean)} />}
         </span>
-        <Change name={t.load.balance} now={leanText(lean)} then={then && leanText(then.lean)} warn={leaning} />
+        {then && <Change now={leanText(lean)} then={leanText(then.lean)} />}
       </div>
       <div
         className="gauge narrow"
-        data-tip={`${t.load.load}\n${t.load.weight(weight, comfort)}${tiring}${weak}`}
+        data-tip={`${carries}\n${t.load.weight(weight, comfort)}${tiring}${weak}`}
         tabIndex={0}
         role="img"
-        aria-label={`${t.load.load}: ${t.format.percent(load)}`}
+        aria-label={carries}
       >
         <span className="load">
-          <Icon name="weight" />
+          <Icon name={overloaded ? 'warning' : 'weight'} />
           <Bar
             value={ofUsual(load)}
             next={then ? ofUsual(then.load) : undefined}
@@ -120,38 +116,19 @@ export function Balance({ small = false }: { small?: boolean }) {
             label={t.load.load}
             text={t.format.percent(load)}
           />
+          {!then && <b className={tone}>{t.format.percent(load)}</b>}
         </span>
-        <Change
-          name={t.load.load}
-          now={t.format.percent(load)}
-          then={then && t.format.percent(then.load)}
-          warn={overloaded}
-        />
+        {then && <Change now={t.format.percent(load)} then={t.format.percent(then.load)} />}
       </div>
     </div>
   );
 }
 
-interface ChangeProps {
-  name: string;
-  now: string;
-  /** Takes the place of the name while something is being placed or improved. */
-  then: string | null;
-  warn: boolean;
-}
-
-function Change({ name, now, then, warn }: ChangeProps) {
-  return (
-    <span className="change">
-      {warn && <Icon name="warning" />}
-      {then === null && <span className="soft">{name}</span>}
-      <span className={then === null ? '' : 'faint'}>{now}</span>
-      {then !== null && (
-        <>
-          {' → '}
-          <strong>{then}</strong>
-        </>
-      )}
-    </span>
-  );
-}
+/** While something is being placed or improved: how it is, and how it would be. */
+const Change = ({ now, then }: { now: string; then: string }) => (
+  <span className="change">
+    <span className="faint">{now}</span>
+    {' → '}
+    <strong>{then}</strong>
+  </span>
+);

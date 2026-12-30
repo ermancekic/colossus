@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test';
-import { button, expect, expectCaptionsApart, hurryUntil, message, test } from './player.ts';
+import { button, expect, expectCaptionsApart, hurryUntil, message, sign, test, voice } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { asItIs } from '../support/scenes.ts';
 import { changed, inTheWood, read } from '../support/states.ts';
@@ -20,15 +20,16 @@ const wood = (name: string, facts: Parameters<typeof inTheWood>[1]) =>
 
 test('at the edge we hold on and walk, and everybody comes out with us', async ({ page }) => {
   await playFile(page, wood('edge', { ahead: 480, blooms: 3 }));
-  await expect(bloom(page)).toContainText(/3 in bloom, \d+ can hold/);
-  await expect(page.getByText(/The wood will call three of us: 0:\d\d/)).toBeVisible();
-  await expect(page.getByText('Then hold on (X), and do not stop.')).toBeVisible();
-  await hurryUntil(page, page.getByText('Three of us want to stay'));
+  await expect(bloom(page)).toContainText(/^3\/\d+/);
+  await expect(
+    sign(page, /The wood will call three of us: 0:\d\d\. Then hold on \(X\), and do not stop\./),
+  ).toBeVisible();
+  await hurryUntil(page, voice(page).filter({ hasText: 'Three of us want to stay' }));
   await page.keyboard.press('1');
   expect(await calling(page)).toEqual(['X']);
   await page.keyboard.press('x');
   await expect(button(page, 'Let go')).toBeVisible();
-  await expect(page.getByText(/Good. Do not stop. Out of the wood in 0:\d\d/)).toBeVisible();
+  await expect(voice(page)).toContainText(/Good\. Do not stop\. Out of the wood in 0:\d\d/);
   expect(await calling(page)).toEqual([]);
   await hurryUntil(page, message(page, /It falls off/).first());
   await expect(message(page, /stays? (there|behind|in the wood)/)).toHaveCount(0);
@@ -36,7 +37,7 @@ test('at the edge we hold on and walk, and everybody comes out with us', async (
 
 test('the card of a house tells what grows on it, and sends somebody', async ({ page }) => {
   await playFile(page, wood('roof', { ahead: 2_000, blooms: 0, cap: 310 }));
-  await page.getByText(/A cap is about to burst/).click();
+  await sign(page, /A cap is about to burst/).click();
   await expect(page.getByText(/The cap on the roof trembles. It bursts in 0:\d\d/)).toBeVisible();
   await button(page, 'Let it grow').click();
   await expect(page.getByText(/Here it may grow/)).toBeVisible();
@@ -53,7 +54,6 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await playFile(page, wood('narrow', { ahead: 480, blooms: 5, cap: 310 }));
     await expectCaptionsApart(page);
-    await hurryUntil(page, page.getByText(/of us want to stay|The wood calls/).first());
+    await hurryUntil(page, voice(page).filter({ hasText: /Hold on \(X\)/ }));
     await expectCaptionsApart(page);
-    await expect(page.getByText(/Hold on \(X\)/).first()).toBeVisible();
   });

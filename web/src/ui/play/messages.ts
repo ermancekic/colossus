@@ -6,7 +6,6 @@ import { t } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
 import { sounds } from '../../sound';
 import type { IconName } from '../parts/Sprite';
-import { inDanger } from './danger';
 import { WARNS } from './Land';
 import { FALLEN } from './sky';
 import type { Worry } from './worries';
@@ -18,7 +17,7 @@ type Of<K extends Kind> = Extract<Event, { ev: K }>;
 interface Look {
   readonly icon: IconName;
   readonly tone: Tone;
-  /** Nice to know. It makes room for everything else and is not told while there is danger. */
+  /** Nice to know. It is only in the log, for whoever asks. */
   readonly trivial?: boolean;
   /** The warning that says the same for as long as it lasts. */
   readonly alert?: AlertCode;
@@ -30,7 +29,7 @@ interface Look {
 
 /** How an event is shown. `null`: something else tells of it, and a message would only repeat that. */
 const LOOKS: Record<Kind, Look | null> = {
-  beast_decides: { icon: 'mood', tone: 'plain', trivial: true, own: true },
+  beast_decides: { icon: 'mood', tone: 'plain', own: true },
   healed: { icon: 'herbs', tone: 'good', trivial: true },
   wish_granted: { icon: 'mood', tone: 'good', trivial: true },
   wish_ignored: { icon: 'mood', tone: 'bad' },
@@ -215,12 +214,25 @@ export interface Message extends Look {
   readonly events: readonly Event[];
 }
 
-const KEPT = 5;
+/** What has been told, as the log keeps it. */
+export interface Entry {
+  readonly key: number;
+  /** When it happened. */
+  readonly tick: number;
+  readonly icon: IconName;
+  readonly tone: Tone;
+  readonly text: string;
+  readonly about: Selection | null;
+}
+
+const KEPT = 4;
+/** So much of it the log knows, the oldest go first. */
+const LOGGED = 60;
 /** Events of the same kind within this time become one message. */
 const JOIN_MS = 5_000;
-const STAY_MS: Record<Tone, number> = { plain: 9_000, good: 9_000, bad: 14_000, urgent: 18_000 };
+const STAY_MS: Record<Tone, number> = { plain: 7_000, good: 7_000, bad: 10_000, urgent: 14_000 };
 const WEIGHT: Record<Tone, number> = { plain: 1, good: 1, bad: 2, urgent: 3 };
-const weightOf = ({ trivial, tone }: Message) => (trivial ? 0 : WEIGHT[tone]);
+const weightOf = ({ tone }: Message) => WEIGHT[tone];
 
 /** What a shaking has done so far. */
 interface Shaken {
@@ -233,9 +245,10 @@ interface Shaken {
 /** So long somebody who has been asked may answer by doing it again. */
 const MEANT_MS = 6_000;
 
-/** The latest messages, the newest first. */
+/** The latest messages, and all that has been told so far. Both the newest first. */
 export class Messages {
   readonly list = new Observable<readonly Message[]>([]);
+  readonly log = new Observable<readonly Entry[]>([]);
   readonly #session: GameSession;
   readonly #timers = new Map<number, () => void>();
   readonly #touched = new Map<number, number>();
@@ -375,7 +388,7 @@ export class Messages {
         break;
     }
     const look = event.ev === 'land_warns' ? warningOf(event.gauge) : LOOKS[event.ev];
-    if (!look || (look.trivial && inDanger(this.#session.hud.get()))) return;
+    if (!look) return;
     const now = performance.now();
     const open = this.list
       .get()
@@ -387,17 +400,21 @@ export class Messages {
       const events = [...open.events, event];
       const joined = { ...open, events, text: this.#write(events) };
       this.list.update((list) => list.map((message) => (message === open ? joined : message)));
+      this.#note(joined);
       this.#keep(joined);
-    } else
-      this.#add({
-        key: this.#next++,
-        ...look,
-        icon: iconOf(event, look),
-        tone: toneOf(event, look),
-        events: [event],
-        text: this.#write([event]),
-        ...(event.ev === 'more_coming' && { brief: t.moreBriefly(event.foes) }),
-      });
+      return;
+    }
+    const message: Message = {
+      key: this.#next++,
+      ...look,
+      icon: iconOf(event, look),
+      tone: toneOf(event, look),
+      events: [event],
+      text: this.#write([event]),
+      ...(event.ev === 'more_coming' && { brief: t.moreBriefly(event.foes) }),
+    };
+    if (look.trivial) this.#note(message);
+    else this.#add(message);
   };
 
   #write(events: readonly Event[]): string {
@@ -431,8 +448,21 @@ export class Messages {
     return { key: this.#next++, icon: 'warning', tone, events: [event], text, brief };
   }
 
+  /** Writes it into the log, or anew if something has joined it. An answer to a command is nothing that has happened. */
+  #note(message: Message): void {
+    const { key, icon, tone, text, events } = message;
+    if (events.length === 0) return;
+    const { tick } = this.#session.hud.get();
+    this.log.update((log) => {
+      const known = log.find((entry) => entry.key === key);
+      if (known) return log.map((entry) => (entry === known ? { ...known, text } : entry));
+      return [{ key, tick, icon, tone, text, about: subjectOf(message) }, ...log.slice(0, LOGGED - 1)];
+    });
+  }
+
   #add(message: Message): void {
     if (message.tone === 'urgent') sounds.play('ui/notice');
+    this.#note(message);
     this.list.update((list) => {
       if (list.length < KEPT) return [message, ...list];
       const least = Math.min(...list.map(weightOf));
@@ -505,45 +535,24 @@ export function isWarnedOf({ alert, events }: Message, alerts: readonly Worry[])
   return alerts.some((a) => a.code !== 'weather' && a.code === alert && (about === null || a.people.includes(about)));
 }
 
-/** In a fight the town burns behind these lines, and nobody has time for more. */
-const IN_DANGER = 3;
-/** Whoever forgets the Frost over a fight dies of it, and a chain holds until somebody does something about it. */
-const NEVER_FORGOTTEN: ReadonlySet<Worry['code']> = new Set(['frost_near', 'chained']);
+/** So many messages stand there at once. */
+const SHOWN = 2;
 
 /** Why the last command has done nothing, or what the shaking has cost: whoever has ordered it waits for that. */
 const isAnswer = ({ events: [first] }: Message) => !first || first.ev === 'shake_ends';
 
 const goesOn = ({ stays }: Message) => stays !== undefined;
 
-/** What there is to read: warnings, the worst first, and messages, the newest first. */
-export interface Digest {
-  readonly alerts: readonly Worry[];
-  readonly messages: readonly Message[];
-}
-
 /**
- * In peace up to `most` warnings and every message that says something new, first
- * of all what is still going on. In
- * danger a few lines only, about the worst, and what has become of the last
- * command. `button`: below the warning of the Frost stands one more line.
+ * What there is to read of all that has happened: the newest first, before that what is
+ * still going on, and nothing that one of the worries says anyway. In danger only the
+ * worst, and what has become of the last command. The log has everything else.
  */
-export function digestOf(
-  alerts: readonly Worry[],
-  messages: readonly Message[],
-  { danger, most, button }: { danger: boolean; most: number; button: boolean },
-): Digest {
-  if (!danger) {
-    const shown = alerts.slice(0, most);
-    const news = messages.filter((message) => !isWarnedOf(message, shown));
-    return { alerts: shown, messages: [...news.filter(goesOn), ...news.filter((message) => !goesOn(message))] };
-  }
-  const worst = alerts.filter(({ code, level }) => level > 2 || NEVER_FORGOTTEN.has(code));
+export function newsOf(messages: readonly Message[], worries: readonly Worry[], danger: boolean): readonly Message[] {
   const news = messages.filter(
-    (message) => (message.tone === 'urgent' || isAnswer(message)) && !isWarnedOf(message, worst),
+    (message) => !isWarnedOf(message, worries) && (!danger || message.tone === 'urgent' || isAnswer(message)),
   );
-  const lines = button && worst.some(({ code }) => code === 'frost_near') ? IN_DANGER - 1 : IN_DANGER;
-  const shown = worst.slice(0, news.length > 0 ? lines - 1 : lines);
-  return { alerts: shown, messages: news.slice(0, lines - shown.length) };
+  return [...news.filter(goesOn), ...news.filter((message) => !goesOn(message))].slice(0, SHOWN);
 }
 
 /** What a message is about, if it can still be shown. */

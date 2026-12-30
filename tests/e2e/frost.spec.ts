@@ -12,12 +12,12 @@ test('burn the road behind us when the Frost comes close', async ({ page }) => {
   const near = sceneAfter(resting, 'frost', 150, (events) => events.some(({ ev }) => ev === 'frost_near'));
   await playFile(page, near);
   // It is explained once, and before it is urgent.
-  const hint = page.getByRole('status').filter({ hasText: 'Set the road behind us on fire (L).' });
+  const hint = page.getByRole('status').filter({ hasText: 'Set the road behind us on fire (L)' });
   await expect(hint).toBeVisible();
   await hint.getByRole('button').click();
   await expect(hint).toBeHidden();
   // Some seconds pass until it is close enough for a warning.
-  await expect(button(page, 'Burn the road')).toBeEnabled({ timeout: 30_000 });
+  await expect(button(page, /^Burn the road/)).toBeEnabled({ timeout: 30_000 });
 
   await page.keyboard.press('l');
   await expect(message(page, 'The Frost shies back from the fire')).toBeVisible();

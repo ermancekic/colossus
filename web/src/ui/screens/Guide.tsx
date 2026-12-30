@@ -37,7 +37,7 @@ export function Guide({ catalog, onClose }: { catalog: Catalog; onClose: () => v
     ['M', keys.arms],
     ['L', keys.burn],
     ['B', keys.build],
-    ['I P', keys.lists],
+    ['I P J', keys.lists],
     [t.guide.arrows, keys.walk],
     ['Esc', keys.back],
     ['N', keys.sound],

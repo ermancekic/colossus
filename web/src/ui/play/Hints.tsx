@@ -7,6 +7,7 @@ import type { ViewState } from '../../game/view-state';
 import { useGame } from '../game';
 import { useNews, useReadable, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
+import { Keyed } from '../parts/Keyed';
 import { Icon, type IconName } from '../parts/Sprite';
 import { learn, learnedSteps, seenHints, STEPS, type HintId } from '../settings';
 import { inDanger } from './danger';
@@ -209,12 +210,12 @@ export function Hint({ id, onRead }: { id: CardHint; onRead: (id: CardHint) => v
   const { title, text } = t.hints[id];
   return (
     <aside className="cloth-panel hint" role="status">
-      <Icon name={DUE[id].icon} />
+      <Icon name={DUE[id].icon} className="twice" />
       <p>
         <strong>{title}</strong>
-        {text}
+        <Keyed text={text} />
       </p>
-      <Button onClick={() => learn(id)}>{t.understood}</Button>
+      <Button icon="check" tip={t.understood} onClick={() => learn(id)} />
     </aside>
   );
 }

@@ -37,16 +37,16 @@ test('arrive, read the Book of Names and travel on', async ({ page }) => {
   await expect(end).toBeHidden();
   await expect(page.getByText('Something white stands at the gate.')).toBeVisible();
   await expect(controls(page, name)).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText(/^Stretch \d+ of 16$/)).toBeVisible();
-  const time = page.getByText(/^\d+:\d\d on the way$/);
-  const now = await time.textContent();
-  await expect(time).not.toHaveText(now!);
+  await expect(page.getByLabel(/^Stretch \d+ of 16$/)).toBeVisible();
+  const time = page.getByLabel(/\d+:\d\d on the way$/);
+  const now = await time.getAttribute('aria-label');
+  await expect(time).not.toHaveAttribute('aria-label', now!);
 });
 
 test('lose everybody, read their names and set out again', async ({ page }) => {
   // Without a player nobody lives for long, but most of the time the beast dies first. Not in
-  // these worlds, and one of them is left whatever the balance: `colossus list "tut nichts"`.
-  const worlds = [79, 115, 5, 4, 29, 43, 55, 83, 85];
+  // these worlds, and one of them is left whatever the balance: `colossus list "does nothing"`.
+  const worlds = [0, 1, 3, 10, 17, 24, 31, 38, 42, 45, 49, 53];
   const defeat = firstOf(
     worlds.map((world) => `bot-${world}`),
     (seed) => sceneAfter(beginning(seed), 'abandoned', 30, ends('abandoned')),

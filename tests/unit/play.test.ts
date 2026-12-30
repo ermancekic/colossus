@@ -4,12 +4,15 @@ import { Observable } from '../../web/src/game/observable';
 import type { Alert, Event, Hud } from '../../web/src/generated/types';
 import type { GameSession, Speed } from '../../web/src/sim/contract';
 import { Tempo } from '../../web/src/ui/play/caution';
-import { digestOf, isWarnedOf, Messages } from '../../web/src/ui/play/messages';
+import { isWarnedOf, Messages, newsOf } from '../../web/src/ui/play/messages';
 import { Listening } from '../../web/src/ui/play/keys';
+import { keysIn } from '../../web/src/ui/parts/Keyed';
 import { ROOM, Sky } from '../../web/src/ui/play/sky';
 import { fightersOf, fireAt, isFight, roomForFight } from '../../web/src/ui/play/War';
 import { CLAIMS, foldedOf, forkWaits, givesWay, share, tokenIsEnough, type Hands } from '../../web/src/ui/play/slot';
 import { adviceOf, callsOf, deafTo, losesUsIn } from '../../web/src/ui/play/Hush';
+import type { Told } from '../../web/src/ui/play/told';
+import { speakerOf } from '../../web/src/ui/play/Voice';
 import { t } from '../../web/src/i18n';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -337,7 +340,12 @@ const texts = (messages: Messages) => messages.list.get().map(({ text }) => text
 test('events of the same kind that come together make one message, the newest stands first', () => {
   const { messages, emit } = messagesOf();
   emit({ ev: 'joined', names: ['Wren'] }, { ev: 'site_empty', site: 1 }, { ev: 'joined', names: ['Hob', 'Nell'] });
-  expect(texts(messages)).toEqual(['Nothing left to gather there.', 'Wren, Hob, and Nell climb up and stay.']);
+  // What is only nice to know is not said aloud. The log has it.
+  expect(texts(messages)).toEqual(['Wren, Hob, and Nell climb up and stay.']);
+  expect(messages.log.get().map(({ text }) => text)).toEqual([
+    'Nothing left to gather there.',
+    'Wren, Hob, and Nell climb up and stay.',
+  ]);
 });
 
 test('different fates are not told in one sentence', () => {
@@ -353,8 +361,7 @@ test('who is on the way to the altar is told before all other news', () => {
   const { messages, emit } = messagesOf();
   emit({ ev: 'offering_begins', resident: 1, name: 'Oswin', boon: 'calm' }, { ev: 'joined', names: ['Wren'] });
   expect(texts(messages)[0]).toContain('Wren');
-  const { messages: news } = digestOf([], messages.list.get(), { danger: false, most: 2, button: false });
-  expect(news.map(({ text }) => text)[0]).toContain('Oswin');
+  expect(newsOf(messages.list.get(), [], false).map(({ text }) => text)[0]).toContain('Oswin');
 });
 
 test('the wood calls nobody any more once we are out of it', () => {
@@ -392,27 +399,32 @@ test('only the latest messages stay, and not forever', () => {
 test('messages wait while the game is paused', () => {
   const { messages, emit, session } = messagesOf();
   emit({ ev: 'building_done', id: 1, kind: 'tent', name: null });
-  vi.advanceTimersByTime(5_000);
+  vi.advanceTimersByTime(4_000);
   session.setSpeed(0);
   vi.advanceTimersByTime(60_000);
   expect(messages.list.get()).toHaveLength(1);
   session.setSpeed(1);
-  vi.advanceTimersByTime(3_000);
+  vi.advanceTimersByTime(2_000);
   expect(messages.list.get()).toHaveLength(1);
   vi.advanceTimersByTime(2_000);
   expect(messages.list.get()).toEqual([]);
 });
 
-test('trivial messages make room and are not told in danger', () => {
-  const { messages, emit, tell } = messagesOf();
+test('what is only nice to know stands in the log, and an answer to a command does not', () => {
+  const { messages, emit } = messagesOf();
   emit({ ev: 'wish_granted', wish: 'snack' });
+  expect(texts(messages)).toEqual([]);
+  messages.refuse({ why: 'beast_unwilling' });
   for (const loss of ['fell', 'starved', 'frozen', 'slain', 'shot'] as const)
     emit({ ev: 'person_lost', name: 'Wren', loss, to: null, x: 0 });
-  expect(messages.list.get()).toHaveLength(5);
-  expect(texts(messages).join(' ')).not.toContain('got what it wanted');
-  tell({ war: { coming: RAID, here: [], wyrm: null } });
-  emit({ ev: 'wish_granted', wish: 'snack' }, { ev: 'building_repaired', id: 1, kind: 'tent', name: null });
-  expect(texts(messages).join(' ')).not.toMatch(/wanted|Mended/);
+  expect(messages.list.get().length).toBeLessThan(5);
+  const log = messages.log.get().map(({ text }) => text);
+  expect(log).toHaveLength(6);
+  expect(log.at(-1)).toContain('got what it wanted');
+  // Whatever joins a message changes its line there as well.
+  emit({ ev: 'joined', names: ['Hob'] }, { ev: 'joined', names: ['Nell'] });
+  expect(messages.log.get()).toHaveLength(7);
+  expect(messages.log.get()[0]!.text).toBe('Hob and Nell climb up and stay.');
 });
 
 test('somebody left standing is told once on a stretch', () => {
@@ -533,7 +545,7 @@ test('that the altar is gone is said for itself, and what it means', () => {
   expect(texts(calm.messages)[0]).toBe('Taken down: Blood Altar.');
 });
 
-test('in danger there are three lines at most, about the worst', () => {
+test('two lines are enough: nothing that a sign says anyway, and in danger only the worst', () => {
   const { messages, emit } = messagesOf();
   const alert = (code: Alert['code'], level: number): Alert => ({
     code,
@@ -543,29 +555,22 @@ test('in danger there are three lines at most, about the worst', () => {
     buildings: [],
     missing: [0, 0, 0, 0],
   });
-  const alerts = [alert('frost_near', 2), alert('fire', 3), alert('starving', 3), alert('no_beds', 1)];
-  const digest = (danger: boolean, button = false) => {
-    const { alerts: warnings, messages: news } = digestOf(alerts, messages.list.get(), { danger, most: 3, button });
-    return [warnings.map(({ code }) => code), news.map(({ text }) => text)];
-  };
+  const worries = [alert('frost_near', 2), alert('fire', 3), alert('starving', 3), alert('no_beds', 1)];
+  const news = (danger: boolean) => newsOf(messages.list.get(), worries, danger).map(({ text }) => text);
   emit(
+    { ev: 'fire_breaks_out', id: 1, kind: 'tent', name: null, x: 0 },
+    { ev: 'joined', names: ['Una'] },
     { ev: 'fire_out', id: 1, kind: 'tent', name: null },
     { ev: 'wounded', resident: 3, name: 'Wren', foe: null, health: 200, x: 0 },
   );
-  expect(digest(false)).toEqual([
-    ['frost_near', 'fire', 'starving'],
-    ['Wren is wounded.', 'The fire is out: Tent.'],
-  ]);
-  expect(digest(true)).toEqual([['frost_near', 'fire', 'starving'], []]);
+  expect(news(false)).toEqual(['Wren is wounded.', 'The fire is out: Tent.']);
+  expect(news(true)).toEqual([]);
   emit({ ev: 'person_lost', name: 'Una', loss: 'slain', to: null, x: 0 });
   messages.refuse({ why: 'beast_unwilling' });
-  const refusal = 'The beast does not listen right now.';
-  expect(digest(true)).toEqual([['frost_near', 'fire'], [refusal]]);
-  // The button for the fire on the road needs a line, too.
-  expect(digest(true, true)).toEqual([['frost_near'], [refusal]]);
+  expect(news(true)).toEqual(['The beast does not listen right now.', 'Una was cut down.']);
   // Whoever has ordered a shaking waits for what it has cost.
   emit({ ev: 'shake_begins' }, { ev: 'shake_ends', buildings: 0, people: 0 });
-  expect(digest(true)[1]).toEqual(['It has stopped shaking. Nothing fell.']);
+  expect(news(true)[0]).toBe('It has stopped shaking. Nothing fell.');
 });
 
 test('a storm is told by its gusts, one after the other, and in the end by what is left to mend', () => {
@@ -668,6 +673,40 @@ test('after a fight nobody is called to arms again', () => {
   expect(at({})).toBe(false);
   expect([at({ coming: RAID }), at({ here: RAID.foes }), at({ arms: true })]).toEqual([true, true, true]);
   expect(at({}, { count: 3, coming: 90 })).toBe(true);
+});
+
+// ---------------------------------------------------------- the one voice
+
+test('one thing speaks at a time: once, unless it is bad enough or runs out of time', () => {
+  const told = (key: string, level: number, stays = false): Told => ({
+    key,
+    level,
+    stays,
+    icon: 'warning',
+    text: key,
+    brief: key,
+    remedy: null,
+  });
+  const [fire, deep, hungry, idle] = [told('fire', 3), told('deep', 2, true), told('hungry', 2), told('idle', 1)];
+  const speaks = (all: Told[], said = {}, quiet = false) => speakerOf(all, said, quiet)?.key ?? null;
+  // Whatever can wait is a sign and nothing more.
+  expect(speaks([idle])).toBeNull();
+  expect(speaks([hungry, idle])).toBe('hungry');
+  expect(speaks([hungry, idle], { hungry: 2 })).toBeNull();
+  // It has got worse since then.
+  expect(speaks([told('hungry', 3)], { hungry: 2 })).toBe('hungry');
+  expect(speaks([deep, hungry], { deep: 2 })).toBe('deep');
+  expect(speaks([fire, deep], { fire: 3 })).toBe('fire');
+  // While something else is being read only what cannot wait breaks in, and the Frost.
+  expect(speaks([deep, hungry], {}, true)).toBeNull();
+  expect(speaks([deep, fire], {}, true)).toBe('fire');
+  expect(speaks([deep, told('frost_near', 2, true)], {}, true)).toBe('frost_near');
+});
+
+test('the keys that are named in a sentence are the ones that hop', () => {
+  expect(keysIn('Stand still (Q). Hold on (X), and they lose us.')).toBe('QX');
+  expect(keysIn('The guide knows everything else (F1).')).toBe('F1');
+  expect(keysIn('Builders tie it together, even without wood.')).toBe('');
 });
 
 // ------------------------------------------------------------ big words

@@ -46,9 +46,8 @@ function chipOf(claim: Claim, hud: Hud, beast: string, ended: Ended | null): Chi
     }
     case 'fork': {
       const { fork } = hud.route;
-      if (!fork) return null;
-      const chosen = fork.choice === null ? null : fork.options[fork.choice]!.biome;
-      if (chosen) return { icon: chosen, name: `${t.fork.chosen}: ${t.lands[chosen].name}` };
+      // Once the way is chosen the belt says it.
+      if (!fork || fork.choice !== null) return null;
       return { icon: 'fork', name: t.fork.name, left: fork.ticks };
     }
     case 'ending':

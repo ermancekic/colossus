@@ -1,5 +1,5 @@
 import { city, sites, ui, uiWar } from '../../assets/manifest';
-import type { ForkHud, MarkHud, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
+import type { Biome, ForkHud, MarkHud, SiteHud, SiteInfo, SiteKind } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import { isRisky } from '../../game/risk';
 import { t } from '../../i18n';
@@ -20,10 +20,6 @@ const WALKER = 75;
 /** Where the beast walks, as a part of the belt. */
 const BEAST_AT = 0.24;
 const WIDEST = 460;
-/** Narrower than this it has no room for words around the number of the land. */
-const ROOMY = 400;
-/** And narrower than this not even for the word before the number of the stretch, where the land has one of its own. */
-const TIGHT = 300;
 /** Room the cards in the upper corners need, with gaps. */
 const CORNERS = 390;
 /** Frost this far behind is still off the belt. */
@@ -47,13 +43,14 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
   const { session } = useGame();
   const width = Math.min(WIDEST, useReadable(layout).width - CORNERS) & ~1;
   const beastAt = Math.round(width * BEAST_AT);
-  const { route, frost, raid, hounds, tale, told, hasNumber, empty, limit, up, weather, hidden } = useHud((hud) => ({
+  const { route, frost, cold, raid, hounds, tale, told, empty, limit, up, weather, hidden } = useHud((hud) => ({
     route: hud.route,
-    hasNumber: hud.land !== null,
     empty: hud.land?.over ?? false,
     limit: hud.land?.ringer?.limit ?? null,
     up: areUp(hud),
     frost: hud.frost,
+    /** How much of a worry the Frost is. */
+    cold: hud.alerts.find(({ code }) => code === 'frost_near')?.level ?? 0,
     raid: hud.war.coming,
     hounds: hud.hounds.distance,
     tale: hud.encounter?.state === 'over' ? null : (hud.encounter?.ahead ?? null),
@@ -65,7 +62,6 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
   const speed = useReadable(session.speed);
   const walking = speed > 0 && session.frame.current[Head.Speed]! > 0;
 
-  const narrow = width < ROOMY;
   const x = (ahead: number) => beastAt + Math.round(ahead / UNITS_PER_PIXEL);
   const isOnIt = ({ ahead }: { ahead: number }) => x(ahead) < width - 34 && x(ahead) > 8;
   /** Middles of the tokens a sign on the cloth would be hidden by. */
@@ -77,7 +73,7 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
     WALKER,
   ].map(x);
   const frostX = Math.round((beastAt - 12) * (1 - Math.min(1, frost.distance / FROST_IN_SIGHT)));
-  const land = t.lands[route.biome];
+  const chosen = route.fork && route.fork.choice !== null ? route.fork.options[route.fork.choice]!.biome : null;
   const goalInSight = x(route.journey_left) < width - 14;
   const last = route.leg + 1 >= route.legs;
   // An attack comes closer with the time that is left, hounds are where they are.
@@ -134,8 +130,9 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
           aria-label={forkText(route.fork)}
           onClick={onFork}
         >
-          <Sprite spec={ui.medal} tag="plain" />
-          <Icon name="fork" />
+          <Sprite spec={ui.medal} tag={chosen ? 'marked' : 'plain'} />
+          {/* Once the way is chosen it leads into that land. */}
+          <Icon name={chosen ?? 'fork'} />
         </button>
       )}
       {tale !== null && told !== null && x(tale) < width - 34 && x(tale) > 8 && (
@@ -170,29 +167,44 @@ export function Belt({ onFork, onTale }: { onFork: () => void; onTale: () => voi
       </span>
       <p className="belt-captions">
         <span
+          className={`lead level-${cold}`}
+          aria-label={frost.lead === 0 ? t.belt.frostHere : t.belt.frostBehind(t.format.clock(frost.lead))}
           data-tip={
             frost.lead === 0
-              ? undefined
+              ? t.belt.frostHere
               : `${t.belt.frostBehind(t.format.clock(frost.lead))}\n${t.belt.frostTrend[frost.trend + 1]} ${t.belt.frostAbout}`
           }
         >
           <Icon name={(['frost_falls', 'frost', 'frost_gains'] as const)[frost.trend + 1]!} />
-          {frost.lead === 0
-            ? t.belt.frostHere
-            : (narrow && hasNumber ? t.belt.frost : t.belt.frostBehind)(t.format.clock(frost.lead))}
+          <strong>{t.format.clock(frost.lead)}</strong>
         </span>
-        <LandNumber narrow={narrow} />
-        <span data-tip={`${t.legTitle(route.biome)}\n${land.lesson}\n${land.about}`}>
-          <Icon name={route.biome} />
-          {(hasNumber && width < TIGHT ? t.belt.legsBriefly : t.belt.legs)(route.leg + 1, route.legs)}
-        </span>
+        <LandNumber />
+        <Stretches leg={route.leg} legs={route.legs} biome={route.biome} />
       </p>
     </nav>
   );
 }
 
+/** How far we have come: a notch for every stretch, and the land we are in. */
+function Stretches({ leg, legs, biome }: { leg: number; legs: number; biome: Biome }) {
+  const { lesson, about } = t.lands[biome];
+  const count = t.belt.legs(leg + 1, legs);
+  return (
+    <span className="stretches" aria-label={count} data-tip={`${t.legTitle(biome)}\n${count}\n${lesson}\n${about}`}>
+      <Icon name={biome} />
+      {Array.from({ length: legs }, (_, i) => (
+        <i key={i} className={i < leg ? 'notch done' : i === leg ? 'notch here' : 'notch'} />
+      ))}
+    </span>
+  );
+}
+
 /** At the steady pace, so that it does not jump. Before it is in sight nobody can say. */
-const forkText = (fork: ForkHud | null) => (fork ? t.fork.arrives(t.format.span(fork.ticks)) : t.fork.ahead);
+function forkText(fork: ForkHud | null): string {
+  if (!fork) return t.fork.ahead;
+  const chosen = fork.choice === null ? null : `${t.fork.chosen}: ${t.lands[fork.options[fork.choice]!.biome].name}`;
+  return [t.fork.arrives(t.format.span(fork.ticks)), chosen].filter(Boolean).join('\n');
+}
 
 /** A place as it is shown on the belt and on its own card: a token, with a rope while it is within reach and a flag once a crew is to go there. */
 export function SiteToken({ kind, look, ill }: { kind: SiteKind; look: SiteLook; ill: number }) {

@@ -2,9 +2,9 @@ import { ui } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import type { Hud, WeatherHud } from '../../generated/types';
 import { t } from '../../i18n';
-import { useGame, useHud } from '../game';
+import { useGame } from '../game';
 import { Icon, Sprite } from '../parts/Sprite';
-import { isExposed, isNear } from './worries';
+import { isExposed } from './worries';
 
 const { span } = t.format;
 
@@ -19,37 +19,21 @@ function factsOf({ beast, load, land, people }: Hud, { begins, gust }: WeatherHu
   };
 }
 
-/** What is coming or here, how long it takes, and what helps, on asking if that can wait. In a storm the time until the next gust runs. */
-export function WeatherLine({ level }: { level: number }) {
-  const line = useHud((hud) => {
-    const { weather } = hud.sky;
-    if (!weather) return null;
-    const { kind, begins, ends, gust, torn } = weather;
-    const { name, about, advice } = t.skies[kind];
-    const facts = factsOf(hud, weather);
-    const helps = advice(facts);
-    const text = !facts.here
-      ? t.weather.comes(name, span(begins))
-      : gust !== null && isExposed(hud)
-        ? t.weather.gust(name, span(gust))
-        : torn > 0
-          ? t.weather.torn(name, span(torn))
-          : t.weather.lasts(name, span(ends));
-    // There is nothing to do about it far away, about rain once it is here, unless somebody listens for us, or about open fog.
-    const quiet = !isNear(weather) || torn > 0 || (kind === 'rain' && facts.here && !facts.heard);
-    return { kind, text, advice: quiet ? null : helps, tip: [name, about, ...(quiet ? [helps] : [])].join('\n') };
-  });
-  if (!line) return null;
-  const { kind, text, advice, tip } = line;
-  return (
-    <>
-      <li className={`alert level-${level}`} data-tip={tip}>
-        <Icon name={kind} />
-        <span>{text}</span>
-      </li>
-      {advice && <li className="alert remedy">{advice}</li>}
-    </>
-  );
+/** What is coming or here, how long it takes, and what helps. In a storm the time until the next gust runs. */
+export function weatherLine(hud: Hud) {
+  const { weather } = hud.sky;
+  if (!weather) return null;
+  const { kind, begins, ends, gust, torn } = weather;
+  const { name, about, advice } = t.skies[kind];
+  const facts = factsOf(hud, weather);
+  const [text, left] = !facts.here
+    ? [t.weather.comes(name, span(begins)), begins]
+    : gust !== null && isExposed(hud)
+      ? [t.weather.gust(name, span(gust)), gust]
+      : torn > 0
+        ? [t.weather.torn(name, span(torn)), torn]
+        : [t.weather.lasts(name, span(ends)), ends];
+  return { kind, text, about, advice: advice(facts), left: span(left) };
 }
 
 interface FrontProps {

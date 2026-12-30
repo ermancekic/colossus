@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test';
-import { button, expect, expectCaptionsApart, hurryUntil, test } from './player.ts';
+import { button, expect, expectCaptionsApart, hurryUntil, sign, test, voice } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { asItIs, isPeaceful, scene } from '../support/scenes.ts';
 import { changed, inTheDunes, MIDNIGHT, read, type State } from '../support/states.ts';
@@ -51,19 +51,20 @@ test('rest beside the mounds, and walk out into the light when they get up', asy
 test('a rest in the sun is no rest, and the number says how far it is to the next shade', async ({ page }) => {
   await playFile(page, dunes('sun', { heat: 200_000, ribs: [[800, 0]] }));
   await expect(page.getByText('The sun is on us')).toBeVisible();
-  await expect(heat(page)).toContainText(/shade in 0:\d\d/);
+  await expect(heat(page).getByLabel(/shade in 0:\d\d/)).toBeVisible();
   await page.keyboard.press('q');
-  await expect(page.getByText('This is no place to rest')).toBeVisible();
+  // The hint about it is still being read, so for now it is only a sign.
+  await expect(sign(page, /^This is no place to rest/)).toBeVisible();
   await page.keyboard.press('e');
-  await expect(page.getByText('This is no place to rest')).toBeHidden();
-  await hurryUntil(page, page.getByText('Nobody lies here. Rest (Q)'));
-  await expect(heat(page)).toContainText(/sun in 0:\d\d/);
+  await expect(sign(page, /This is no place to rest/)).toBeHidden();
+  await hurryUntil(page, sign(page, /^Nobody lies here\. Rest \(Q\)/));
+  await expect(heat(page).getByLabel(/sun in 0:\d\d/)).toBeVisible();
 });
 
 test('whoever runs towards the mounds is told to walk, before they hear it and once they are up', async ({ page }) => {
   await playFile(page, dunes('hooves', { ribs: [[800, 6]] }));
   await page.keyboard.press('r');
-  await expect(page.getByText('Walk (E), or our hooves wake them')).toBeVisible({ timeout: 20_000 });
+  await expect(sign(page, /^Walk \(E\), or our hooves wake them/)).toBeVisible({ timeout: 20_000 });
   await hurryUntil(page, strip(page));
   await expect(strip(page)).toContainText('Walk (E). They catch whoever runs.');
   expect(await calling(page)).toContain('E');
@@ -74,25 +75,25 @@ test('whoever runs towards the mounds is told to walk, before they hear it and o
 test('a beast that lies worn out in the sun is not told to take a step', async ({ page }) => {
   const worn = dunes('worn', { heat: 700_000, ribs: [[800, 0]] }, ({ beast }) => (beast.stamina = 0));
   await playFile(page, worn);
-  await expect(page.getByText(/must rest: \d:\d\d/)).toBeVisible();
-  await expect(heat(page)).toContainText(/up in \d:\d\d/);
-  await expect(page.getByText('The heat is getting at us', { exact: true })).toBeVisible();
-  // What raises it is said once, below the first of both worries.
-  await expect(page.locator('.remedy').filter({ hasText: 'Feed it (F).' })).toHaveCount(1);
+  await expect(sign(page, /must rest: \d:\d\d/)).toBeVisible();
+  await expect(heat(page).getByLabel(/up in \d:\d\d/)).toBeVisible();
+  await expect(sign(page, /^The heat is getting at us/)).toBeVisible();
+  // One of the two speaks, and says what raises it.
+  await expect(voice(page)).toContainText('Feed it (F).');
   await expect(page.getByText(/Do not stop here|Walk on/)).toHaveCount(0);
 });
 
 test('at night nobody is asked to lie down, and the time runs to the light', async ({ page }) => {
   await playFile(page, dunes('night', { time: MIDNIGHT, ribs: [[900, 6]] }));
-  await expect(heat(page)).toContainText(/light in \d:\d\d/);
-  await expect(page.getByText(/They walk until it is light: \d:\d\d/).first()).toBeVisible();
-  await expect(page.getByText(/Last chance to sleep/)).toBeHidden();
+  await expect(heat(page).getByLabel(/light in \d:\d\d/)).toBeVisible();
+  await expect(sign(page, /They walk until it is light: \d:\d\d/)).toBeVisible();
+  await expect(sign(page, /Last chance to sleep/)).toBeHidden();
 });
 
 test('the first light sweeps them away, and says so in big words', async ({ page }) => {
   // Twenty seconds before the end of the night.
   await playFile(page, dunes('dawn', { time: 3_000, ribs: [[900, 6]] }));
-  await expect(page.getByText(/^They walk until it is light: 0:\d\d$/)).toBeVisible();
+  await expect(sign(page, /^They walk until it is light: 0:\d\d/)).toBeVisible();
   await hurryUntil(page, page.getByText('There is a little sand on the stairs.'));
   await expect(page.getByText('Morning', { exact: true })).toBeVisible();
 });

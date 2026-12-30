@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test';
-import { button, expect, expectCaptionsApart, hurryUntil, message, test } from './player.ts';
+import { button, expect, expectCaptionsApart, hurryUntil, message, sign, test, voice } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { asItIs } from '../support/scenes.ts';
 import { changed, inTheSea, read } from '../support/states.ts';
@@ -20,27 +20,29 @@ const sea = (name: string, facts: Parameters<typeof inTheSea>[1]) =>
 
 test('the warning before a deep opens the stores, and what goes overboard makes us lighter', async ({ page }) => {
   await playFile(page, sea('mark', { ahead: 900, holds: 500 }));
-  await expect(draft(page)).toContainText(/Deep in \d:\d\d, holds \d+%/);
-  const warning = page.getByText(/\d+% too heavy for the deep: \d:\d\d/);
+  await expect(draft(page)).toContainText(/\d+% in \d:\d\d/);
+  const warning = sign(page, /^\d+% too heavy for the deep: \d:\d\d.*overboard \(I\).*It would cost/);
   await expect(warning).toBeVisible();
-  await expect(page.getByText(/It would cost .+ (Throw|or throw) something overboard \(I\)/)).toBeVisible();
-  const heavy = Number((await warning.textContent())!.match(/\d+/)![0]);
+  const heavy = async () => Number((await warning.getAttribute('aria-label'))!.match(/\d+/)![0]);
+  const before = await heavy();
   await warning.click();
   const throwAway = button(page, /^Throw \d+ food overboard$/);
   await throwAway.click();
   await throwAway.click();
-  await expect.poll(async () => Number((await warning.textContent())!.match(/\d+/)![0])).toBeLessThan(heavy);
+  await expect.poll(heavy).toBeLessThan(before);
 });
 
 test('in a deep we hold on and walk, and are told what it keeps', async ({ page }) => {
   await playFile(page, sea('deep', { ahead: 260, holds: 300 }));
-  await hurryUntil(page, page.getByText(/A wave comes over us: \d:\d\d/));
-  await page.keyboard.press('1');
+  await hurryUntil(page, voice(page).filter({ hasText: /A wave comes over us: \d:\d\d/ }));
+  // Before the wave is there.
+  await page.keyboard.press('Space');
   expect(await calling(page)).toEqual(['X']);
   await page.keyboard.press('x');
   await expect(button(page, 'Let go')).toBeVisible();
-  await expect(page.getByText(/^Good\. /)).toBeVisible();
+  await expect(voice(page)).toContainText('Good. ');
   expect(await calling(page)).toEqual([]);
+  await page.keyboard.press('Space');
   await hurryUntil(page, message(page, /The wave takes .+ The beast swallows water\./).first());
   await hurryUntil(page, message(page, /We are out of the deep\. It keeps /).first());
   await expect(message(page, /can swim for/)).toHaveCount(0);
@@ -54,6 +56,6 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await playFile(page, sea('narrow', { ahead: 300, holds: 300 }));
     await expectCaptionsApart(page);
-    await hurryUntil(page, page.getByText(/A wave comes over us|Too heavy for the deep/).first());
+    await hurryUntil(page, sign(page, /A wave comes over us|Too heavy for the deep/));
     await expectCaptionsApart(page);
   });

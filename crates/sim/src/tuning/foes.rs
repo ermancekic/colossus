@@ -457,9 +457,13 @@ impl FoeKind {
     }
 
     /// The buildings that are made for it: guards and pitch wait for whoever climbs up, and
-    /// bows and bolts have their favourites.
+    /// bows and bolts have their favourites. Nothing is made for those who only listen, for
+    /// whoever fights them wakes the next.
     pub(crate) fn stopped_by(self) -> Vec<BuildingKind> {
-        let FoeSpec { prowls, for_bows, for_bolts, .. } = *self.spec();
+        let FoeSpec { prowls, for_bows, for_bolts, blind, .. } = *self.spec();
+        if blind {
+            return Vec::new();
+        }
         let made_for_it = [
             (BuildingKind::Guardhouse, prowls > 0),
             (BuildingKind::Kettle, prowls > 0),

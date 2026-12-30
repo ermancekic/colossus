@@ -368,7 +368,7 @@ test('advice in a warning is one short line and names the key', () => {
 });
 
 test('while the beast lies there worn out nothing advises a step, a rest or a blow', () => {
-  // These have an answer of their own for it, see Alerts.tsx.
+  // These have an answer of their own for it, see told.ts.
   const { beast_tired: _tired, frost_near: _frost, attack: _attack, ...remedies } = t.remedies;
   for (const [code, usual] of Object.entries(remedies)) {
     const told = t.remediesLying[code as AlertCode] ?? usual;

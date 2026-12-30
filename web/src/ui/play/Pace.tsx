@@ -1,6 +1,7 @@
 import type { Pace as PaceKind } from '../../generated/types';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
+import { useReadable } from '../hooks';
 import { Button } from '../parts/Button';
 import { hasteAbout, restAbout } from './dunes';
 import { callsOf, deafTo, relievesWatch } from './Hush';
@@ -12,9 +13,10 @@ export const PACES: readonly { pace: PaceKind; key: string }[] = [
   { pace: 'fast', key: 'R' },
 ];
 
-/** How fast the beast is asked to go, what it does instead, and the horn. */
+/** How fast the beast is asked to go, what it does instead if it does, and the horn. */
 export function Pace() {
-  const { act } = useGame();
+  const { act, named } = useGame();
+  const advised = useReadable(named);
   const { pace, motion, down } = useHud((hud) => ({
     pace: hud.beast.pace,
     motion: hud.beast.motion,
@@ -40,13 +42,20 @@ export function Pace() {
   const willful = motion !== 'walking' && !(motion === 'resting' && pace === 'rest');
   return (
     <div className="pace">
+      {/* What is chosen has its golden edge. Only when the beast does something else that is worth a word. */}
+      {willful && <span className="willful">{t.motion[motion]}</span>}
       <div className="row" role="group" aria-label={t.pace[pace]}>
         {PACES.map((entry) => (
           <Button
             key={entry.pace}
             data-teach={`pace-${entry.pace}`}
             icon={entry.pace}
-            calls={(wanted === entry.pace || calls.some((call) => call === entry.pace)) && entry.key}
+            calls={
+              (wanted === entry.pace ||
+                calls.some((call) => call === entry.pace) ||
+                (advised.includes(entry.key) && pace !== entry.pace)) &&
+              entry.key
+            }
             aria-pressed={pace === entry.pace}
             tip={about(
               `${t.pace[entry.pace]} (${entry.key})`,
@@ -61,7 +70,7 @@ export function Pace() {
         <Button
           icon="horn"
           className="apart"
-          calls={(hears || calls.includes('horn')) && 'H'}
+          calls={(hears || calls.includes('horn') || advised.includes('H')) && 'H'}
           off={deaf !== null}
           tip={about(
             `${t.horn} (H)`,
@@ -76,9 +85,6 @@ export function Pace() {
           {down > 0 && <b className="crew">{down}</b>}
         </Button>
       </div>
-      <span className="caption">
-        <span className={willful ? 'willful' : ''}>{willful ? t.motion[motion] : t.pace[pace]}</span>
-      </span>
     </div>
   );
 }

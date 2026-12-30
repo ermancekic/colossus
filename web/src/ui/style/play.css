@@ -71,7 +71,7 @@
 
 /* ------------------------------------------------------------- beast */
 
-/* One column down to the road: the beast, warnings, messages. What does not fit is left out whole. */
+/* One column down to the road: the beast, signs, news. What does not fit is left out whole. */
 .top-left {
   left: 4px;
   bottom: max(118px, var(--floor) + 4px);
@@ -87,12 +87,20 @@
 .top-left > * {
   flex: none;
 }
+.beast-card {
+  width: 160px;
+}
 .beast-face {
+  width: 100%;
   padding-block: 9px 8px;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  column-gap: 6px;
-  width: 190px;
+  align-items: center;
+  column-gap: 8px;
+}
+.portrait {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .blinking {
   position: relative;
@@ -111,20 +119,24 @@
     opacity: 1;
   }
 }
-.beast-words {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-}
-/* A name may be longer than the card, and a reason must not push the buttons below it away. */
-.beast-words > strong,
-.beast-face .cause {
+/* A name may be longer than its picture is wide. */
+.beast-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  text-align: center;
 }
-.beast-words .mood:not(.lacking) {
-  color: var(--straw);
+/* One below the other and equally long, so that a glance tells which one is short. */
+.vitals {
+  display: grid;
+  gap: 0;
+}
+.vital {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  height: 16px;
 }
 .causes {
   display: grid;
@@ -132,18 +144,6 @@
 .cause b {
   display: inline-block;
   width: 8px;
-}
-.beast-face > .causes {
-  grid-column: 1 / -1;
-  min-height: 28px;
-}
-/* Where every line counts one cause is enough, and once the beast is red the signs speak without their names: an encounter needs the room below. */
-.flat .beast-face > .causes {
-  min-height: 14px;
-}
-.flat .beast-face .cause + .cause,
-.flat .beast-face:has(> .red) .value > span:not(.bar) {
-  display: none;
 }
 .cause.good b {
   color: var(--moss-light);
@@ -154,28 +154,18 @@
 .cause.none b {
   color: var(--straw);
 }
-.values {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+.beast-card > .row {
   margin-top: 2px;
 }
-.value {
-  display: grid;
-  grid-template: 'name name' 'icon bar' / 16px 1fr;
-  align-items: center;
-  column-gap: 2px;
+.log-button {
+  margin-left: auto;
 }
-.value > span:not(.bar) {
-  grid-area: name;
+/* The key stands behind the picture, and hops on top of it once it calls. */
+.care kbd:not(.call) {
+  margin-left: 1px;
 }
-.care {
-  margin-top: 2px;
-  gap: 1px;
-}
-.care .button > span {
-  padding: 0 1px;
+.button:has(> .call) > kbd:not(.call) {
+  visibility: hidden;
 }
 /* What calls shows its key, and the key hops. The golden edge is for what is chosen, and nothing else wears it. */
 .button:has(> .call) {
@@ -210,91 +200,106 @@
     border-image-slice: var(--cut-card) fill;
   }
 }
-/* Whoever does not fit into the column goes into the next one, which cannot be seen. */
 .news {
   flex: 1 1 0 !important;
   min-height: 0;
-  margin: 4px -10px 0 0;
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+/* Everything that wants something, each as a small sign. Its edge says how soon. */
+.signs {
   display: flex;
-  flex-flow: column wrap;
-  align-content: flex-start;
-  overflow: hidden;
-  container-type: size;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 1px;
 }
-.news > ul {
-  display: contents;
+.sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 2px;
+  background: var(--wood-deep);
+  box-shadow:
+    inset 0 0 0 1px var(--wood-shadow),
+    0 0 0 1px var(--ink);
 }
-/* Above an encounter with four answers one line is left, and it is needed. */
-.compact .news {
-  margin-top: 2px;
+.sign b {
+  padding-right: 2px;
 }
-/* Not even one line. */
-@container (max-height: 17px) {
-  .news > ul {
-    display: none;
-  }
+.sign.level-2 {
+  box-shadow:
+    inset 0 0 0 1px var(--gold),
+    0 0 0 1px var(--ink);
 }
-.news li {
-  flex: none;
-  width: 100%;
+.sign.level-2 b {
+  color: var(--gold);
 }
-/* Room for one line, but not for two: rather its beginning than two halves. */
-@container (max-height: 31px) {
-  .news :is(.alert, .message) > span {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
+.sign.level-3 {
+  background: var(--red-deep);
+  box-shadow:
+    inset 0 0 0 1px var(--red-light),
+    0 0 0 1px var(--ink);
+  animation: hops 0.5s steps(2, jump-none) infinite alternate;
 }
-/* So in a fight, because the town burns behind them. */
-.news.brief .alert > span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.sign:hover {
+  background: var(--wood-shadow);
 }
-/* What has happened may take two lines: half a sentence says nothing. */
-.news.brief .message > span,
-.news.brief .message > button > span {
+/* How much of its patience is left. */
+.patience {
+  position: absolute;
+  left: 1px;
+  bottom: 1px;
+  max-width: calc(100% - 2px);
+  height: 2px;
+  background: var(--gold);
+}
+
+/* What has just happened: one or two lines on a dark board, gone again before anybody has to look for them. */
+.messages {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin-top: 4px;
+}
+.message,
+.message > button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 5px;
+  align-items: center;
+}
+.message {
+  max-width: 100%;
+  padding: 2px 6px 2px 4px;
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
+  animation: arrive 0.2s steps(4);
+}
+.message > button {
+  grid-column: 1 / -1;
+}
+/* Whoever wants all of it points at it, or looks into the log. */
+.message span {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.alert {
-  display: grid;
-  grid-template-columns: 16px auto;
-  align-items: center;
-  justify-content: start;
-  column-gap: 4px;
-  min-height: 18px;
-  width: max-content;
-  max-width: 100%;
-}
-.alert .bar {
-  width: 48px;
-}
-.alert.wish {
-  grid-template-columns: 16px auto auto;
+.message.bad {
   color: var(--gold);
 }
-.alert.level-2 {
-  color: var(--gold);
-}
-.alert.level-3 {
+.message.urgent {
   color: var(--red-light);
   font-weight: 700;
 }
-.alert.remedy {
-  display: block;
-  min-height: 0;
-  padding-left: 20px;
-}
-
-/* The sky is as red as the warnings then. On dark cloth they are read again. */
-.red-2 .news :is(.level-3, .message.urgent) {
-  width: fit-content;
-  padding-right: 5px;
-  background: var(--ink);
+@keyframes arrive {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
 }
 
 /* ------------------------------------------------------------ stores */
@@ -326,23 +331,21 @@
   }
 }
 .stores-card {
+  justify-self: end;
+  width: 142px;
   display: grid;
-  gap: 2px;
+  gap: 1px;
 }
 .goods {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 10px;
+  gap: 0 8px;
   width: 100%;
 }
-/* The change stands right behind its number, far from the next icon. */
 .amount {
   display: flex;
   align-items: center;
   gap: 3px;
-}
-.amount > .trend {
-  margin-left: 1px;
 }
 .amount.low > strong {
   color: var(--gold);
@@ -356,22 +359,36 @@
     color: var(--white);
   }
 }
-.trend.up {
+/* The arrow of the letters, turned. */
+.turn {
+  width: 14px;
+  font-style: normal;
+  text-align: center;
+}
+.turn.up {
+  transform: rotate(-90deg);
+}
+.turn.down {
+  transform: rotate(90deg);
+}
+.turn.good {
   color: var(--moss-light);
 }
-.trend.down {
+.turn.bad {
   color: var(--red-light);
 }
 .space {
   grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+}
+.space > .bar {
+  flex: 1;
 }
 .people {
   display: flex;
-  justify-content: space-between;
+  gap: 10px;
 }
 .people > span {
   display: flex;
@@ -502,7 +519,7 @@
   overflow: hidden;
   justify-content: flex-end;
 }
-.belt .fill {
+:is(.belt, .road-end) .fill {
   flex: 1;
   background-repeat: repeat-x;
 }
@@ -682,59 +699,121 @@
   grid-column: 3;
   justify-self: end;
 }
-.land.level-2 strong {
+.belt-captions .level-2 strong {
   color: var(--gold);
 }
-.land.level-3 strong {
+.belt-captions .level-3 strong {
   color: var(--red-light);
+}
+.land.over {
+  opacity: 0.75;
 }
 /* What comes next stands behind the number, and never as loud. */
 .land > .next {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: 4px;
-}
-/* The arrow of the letters, turned: more is worse. */
-.turn {
-  width: 14px;
-  font-style: normal;
-  text-align: center;
-}
-.turn.up {
-  color: var(--red-light);
-  transform: rotate(-90deg);
-}
-.turn.down {
-  color: var(--moss-light);
-  transform: rotate(90deg);
+  margin-left: 6px;
 }
 .belt-captions > span {
   white-space: nowrap;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
+}
+/* A notch in the wood for every stretch, and a golden one for where we are. */
+.stretches > .sprite {
+  margin-right: 1px;
+}
+.notch {
+  width: 5px;
+  height: 6px;
+  background: var(--wood-shadow);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.notch.done {
+  background: var(--straw);
+}
+.notch.here {
+  height: 10px;
+  background: var(--gold);
+}
+/* A second journey has twice as many. */
+.stretches:has(.notch:nth-of-type(12)) .notch {
+  width: 3px;
+}
+
+/* ------------------------------------------------------------- voice */
+
+/* The one line that speaks: what matters most now, and what helps. */
+.strip.voice {
+  height: 44px;
+  max-width: 100%;
+  color: var(--cream);
+  animation: speaks 0.3s steps(4);
+}
+@keyframes speaks {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+.voice > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+.voice-words {
+  display: grid;
+  min-width: 0;
+}
+.voice-words > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voice.level-2 strong {
+  color: var(--gold);
+}
+.voice.level-3 strong {
+  color: var(--red-light);
+}
+.voice.brief {
+  height: 30px;
+  gap: 6px;
+}
+.voice .bar {
+  flex: none;
+  width: 60px;
 }
 
 /* -------------------------------------------------------------- fork */
 
 .fork {
-  width: min(100%, 480px);
+  width: min(100%, 400px);
   padding-block: 7px 8px;
 }
 .fork header {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 20px;
 }
-.fork footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
+.fork header > :is(strong, .fact) {
+  flex: none;
 }
-.fork .undecided {
-  flex: 1;
-  text-align: right;
+.fork .fold {
+  margin-left: auto;
+}
+.fork .explained {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The first time there is something to explain. */
+.fork:has(.explained) {
+  width: min(100%, 520px);
 }
 .ways {
   display: grid;
@@ -749,60 +828,49 @@
 .way > span {
   display: flex;
   align-items: center;
-  gap: 3px;
-  min-height: 16px;
+  gap: 10px;
+  min-height: 18px;
 }
-.way .next {
-  margin-left: 8px;
+.way > :is(.way-name, .meets) {
+  gap: 4px;
 }
-.way > .yields {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-.way > .signs {
-  flex-wrap: wrap;
-  gap: 0 8px;
-}
-.way > .meets {
-  color: var(--white);
-}
-/* The one sign that is nothing but good. */
-.way .signs > .good {
-  color: var(--moss-light);
-}
-.way .yields > span,
-.way .signs > span,
-.wanted-way {
+.fact {
   display: flex;
   align-items: center;
   gap: 3px;
+  color: var(--white);
+}
+.fact .good {
+  color: var(--moss-light);
+}
+.fact > .turn {
+  margin-left: -3px;
+}
+.meets.costs {
+  color: var(--gold);
 }
 .wanted-way {
   margin-left: auto;
-  padding-right: 4px;
-  color: var(--straw);
-  white-space: nowrap;
 }
 
 /* Above the lower bar there is width, but no height. */
 .low .fork {
-  width: min(100%, 660px);
-}
-.low .way {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-}
-.low .way > :is(.way-name, .road, .meets) {
-  flex: 0 0 100%;
-}
-/* Each sign finds its own place behind what the land is known for. */
-.low .way > .signs {
-  display: contents;
+  width: min(100%, 560px);
 }
 
 /* ------------------------------------------------------------ threats */
 
+/* What of ours is made for them, and what would be. */
+.counters {
+  display: flex;
+  gap: 6px;
+}
+.counters > .missing {
+  opacity: 0.35;
+}
+.compact .counters {
+  display: none;
+}
 /* A life, a shaking, an attack: one after the other in the same place. */
 .threat {
   max-width: 100%;
@@ -874,7 +942,7 @@
   height: 22px;
   padding-inline: 3px;
 }
-/* Who is coming fits into one line, and the fire stands beside the time that is left. */
+/* Who is coming and when stand in one line, and the fire below what helps. */
 .compact .threat-title {
   gap: 8px;
 }
@@ -882,17 +950,13 @@
   flex-wrap: nowrap;
   gap: 5px;
 }
-.compact .threat > div:has(> .burn) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1px 6px;
+.compact .threat > div:has(> .threat-title) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 8px;
 }
-.compact .threat > div:has(> .burn) > :is(.threat-title, p) {
-  flex-basis: 100%;
-}
-.compact .threat p {
-  order: 1;
+.compact .threat > div:has(> .threat-title) > :is(p, .burn) {
+  grid-column: 1 / -1;
 }
 .compact .threat .burn .button {
   height: 20px;
@@ -970,19 +1034,38 @@
 .controls {
   gap: 10px;
 }
-/* Where there is little room the gaps give way first, and then the word: the hammer says it as well. */
+/* Where there is little room the number says how heavy it is, and the hammer what it is for. N is for silence there as well. */
 @container (max-width: 660px) {
   .controls {
-    gap: 4px;
+    gap: 6px;
   }
-  .gauge:not(.narrow, .small) {
+  .gauge:not(.narrow, .small):has(> .change) {
     width: 126px;
+  }
+  .gauge.narrow:not(:has(> .change)) {
+    width: 50px;
+  }
+  .gauge.small {
+    width: 48px !important;
+  }
+  .pace .apart {
+    margin-left: 2px;
+  }
+  .gauge.narrow:not(:has(> .change)) .bar,
+  .time .apart {
+    display: none;
+  }
+  .hour {
+    margin-right: 1px;
   }
 }
 @container (max-width: 620px) {
   .build-button > span {
     display: none;
   }
+}
+.compact .bottom-row:has(.change) > .build-button > span {
+  display: none;
 }
 .build-button {
   flex: none;
@@ -991,57 +1074,38 @@
   padding: 4px 8px 6px;
   font-weight: 700;
 }
-.message,
-.message > button {
-  display: grid;
-  grid-template-columns: 16px 1fr;
-  gap: 4px;
-  align-items: center;
-}
-.message > button {
-  grid-column: 1 / -1;
-}
-.message {
-  width: 100%;
-  animation: arrive 0.2s steps(4);
-}
-.message.bad {
-  color: var(--gold);
-}
-.message.urgent {
-  color: var(--red-light);
-  font-weight: 700;
-}
-@keyframes arrive {
-  from {
-    transform: translateX(-24px);
-    opacity: 0;
-  }
-}
 .controls {
   display: flex;
 }
-/* Low enough for the feet of the beast to be seen above: 110 screen pixels at 1080p. */
+/* As low as a button lets them be, so that the feet of the beast and the road are seen above. */
 .controls,
 .time {
   padding-block: 7px;
 }
+.controls {
+  align-items: flex-end;
+}
 .balance {
   display: flex;
-  gap: 8px;
+  gap: 12px;
 }
-/* Wide enough for "12 % hinten → 8 % vorn", so that nothing moves while placing. */
 .gauge {
-  width: 146px;
+  width: 100px;
   display: grid;
-  align-content: space-between;
+  align-content: end;
   justify-items: center;
 }
 .gauge.narrow {
-  width: 78px;
+  width: 104px;
+  justify-items: start;
 }
-.gauge.small {
-  width: 100px;
+/* Wide enough for "12 % hinten → 8 % vorn", so that nothing moves while placing. */
+.gauge:has(> .change) {
+  width: 146px;
+  justify-items: center;
+}
+.gauge.narrow:has(> .change) {
+  width: 78px;
 }
 /* The words say it where there is no room for the beam. */
 .low .gauge.small {
@@ -1066,29 +1130,33 @@
 .load {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   height: 24px;
 }
-.load .bar {
-  width: 56px;
+.gauge.small > .load {
+  height: 14px;
 }
-.change,
-.caption {
+.load .bar {
+  width: 52px;
+}
+.load .costly {
+  color: var(--gold);
+}
+.load .lacking {
+  color: var(--red-light);
+}
+.change {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   height: 14px;
   white-space: nowrap;
 }
-.change {
-  gap: 4px;
-}
-.change.costly {
-  color: var(--gold);
-}
 .pace {
-  width: 130px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .pace .button {
   position: relative;
@@ -1096,8 +1164,12 @@
 .pace .willful {
   color: var(--gold);
 }
-.time {
-  display: grid;
+/* The hour is no button. A word stands before it only while the time stands still. */
+.hour {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 5px;
 }
 
 /* ------------------------------------------------------------- build */
@@ -1154,7 +1226,7 @@
   grid-area: effect;
 }
 /* On a narrow screen there is no line left for these. The card that is being placed says them again. */
-.about :is(.covers, .neighbours) {
+.about :is(.covers, .friends) {
   display: none;
 }
 .about .lacking > span {
@@ -1176,13 +1248,16 @@
 .beside .covers {
   display: block;
 }
-/* Whoever is glad to have it beside them, by their signs. */
-.beside .neighbours {
+/* Whoever is glad to have it beside them, and those it is made for. */
+.beside .friends {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   height: 16px;
   margin-left: -2px;
+}
+.friends > .sprite:not(:first-child) {
+  margin-left: 5px;
 }
 .cards {
   grid-area: cards;
@@ -1308,23 +1383,30 @@
 .hint {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: min(100%, 420px);
+  gap: 10px;
+  max-width: 100%;
+  width: max-content;
 }
 .hint p {
-  flex: 1;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 340px;
 }
 .hint strong {
   display: block;
 }
-/* The first steps stand in the sky, wherever there is any. */
-.surface:not(.compact) .step {
-  width: min(100%, 460px);
-  padding: 12px;
+/* The first steps have a notch each, and a way out of them. */
+.step-side {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
 }
-.step p > .soft {
-  display: block;
+.notches {
+  display: flex;
+  align-items: center;
+  gap: 3px;
 }
+
 /* An arrow above or below whatever one of the first steps speaks of, or beside it. */
 .pointer {
   position: absolute;
@@ -1354,8 +1436,10 @@
 }
 /* Above the lower bar there is width, but no height. */
 .low .hint {
-  width: min(100%, 660px);
   padding: 10px 14px 12px;
+}
+.low .hint p {
+  max-width: 480px;
 }
 
 /* ------------------------------------------------------------ detail */
@@ -1377,9 +1461,6 @@
 /* So that a full house and a Rope Lift with its crew show all their buttons there. */
 .flat .detail-body {
   gap: 3px;
-}
-.flat .state.fine {
-  display: none;
 }
 .detail-title {
   display: grid;
@@ -1418,6 +1499,39 @@
 }
 .stock > .sprite {
   flex: none;
+}
+.held-goods,
+.held-goods > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.held-goods {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.log > li,
+.log > li > button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 5px;
+  align-items: start;
+}
+.log > li > button {
+  grid-column: 1 / -1;
+  text-align: left;
+}
+.log > li {
+  padding-block: 2px;
+}
+.log {
+  list-style: none;
+}
+.log .bad {
+  color: var(--gold);
+}
+.log .urgent {
+  color: var(--red-light);
 }
 /* The price at its right end, below the name of the next one down. */
 .improve,
@@ -1706,7 +1820,7 @@
   grid-template-columns: 32px 1fr;
   gap: 0 1px;
   /* As wide as five of them have room for. */
-  width: clamp(40px, round(down, (var(--width) - 480px) / 5, 1px), 78px);
+  width: clamp(40px, round(down, (var(--width) - 500px) / 5, 1px), 78px);
   container-type: inline-size;
   height: 38px;
   padding: 1px 4px 4px;
@@ -1730,6 +1844,19 @@ kbd {
   font: inherit;
   line-height: 13px;
   text-align: center;
+}
+/* In a sentence it looks like a key, so that the eye finds it before it reads. */
+.key {
+  display: inline-block;
+  margin-inline: 1px;
+  background: var(--straw);
+  box-shadow: 0 1px 0 var(--wood-mid);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 12px;
+}
+.key > i {
+  font-size: 0;
 }
 .blow kbd {
   position: absolute;
@@ -1788,7 +1915,8 @@ kbd {
   border-image-source: var(--frame-button-pressed);
   border-image-slice: var(--cut-button) fill;
 }
-.compact .fighting .build-button > span {
+/* In a fight nobody builds, and the blows need the room. */
+.fighting .build-button > span {
   display: none;
 }
 /* Of what is inside its frame. */

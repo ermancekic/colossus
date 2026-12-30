@@ -122,7 +122,7 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
         </p>
         <p className="effect">{t.effects[shown](spec)}</p>
         {covers !== null && <p className="covers">{t.build.covers(covers)}</p>}
-        <Neighbours kind={shown} />
+        <Friends kind={shown} />
         {shown === 'altar' && stands ? (
           <p className="soft">{t.building.stands}</p>
         ) : (
@@ -143,22 +143,32 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Beside whom it should stand, by their signs. */
-function Neighbours({ kind }: { kind: BuildingKind }) {
+/** By their signs: beside whom it should stand, and whom it is made for. */
+function Friends({ kind }: { kind: BuildingKind }) {
   const { session } = useGame();
   const friends = neighboursOf(session.catalog, kind);
-  if (friends.length === 0) return null;
+  const foes = session.catalog.counters.filter(({ by }) => by.includes(kind));
+  if (friends.length + foes.length === 0) return null;
   return (
-    <p className="neighbours">
-      <Icon name="health" />
-      {friends.map(({ bond, other }) => (
+    <p className="friends">
+      {friends.length > 0 && <Icon name="health" />}
+      {friends.map(({ bond, other }) => {
+        const words = t.build.beside(bond, { kind: other, name: null });
+        return (
+          <span key={`${bond} ${other}`} role="img" aria-label={words} data-tip={`${t.build.neighbours}\n${words}`}>
+            <Icon name={BUILDING_ICONS[other]} />
+          </span>
+        );
+      })}
+      {foes.length > 0 && <Icon name="arms" />}
+      {foes.map(({ foe }) => (
         <span
-          key={`${bond} ${other}`}
+          key={foe}
           role="img"
-          aria-label={t.build.beside(bond, { kind: other, name: null })}
-          data-tip={`${t.build.neighbours}\n${t.build.beside(bond, { kind: other, name: null })}`}
+          aria-label={t.build.stops(foe)}
+          data-tip={`${t.build.stops(foe)}\n${t.war.about[foe]}`}
         >
-          <Icon name={BUILDING_ICONS[other]} />
+          <Icon name={foe} />
         </span>
       ))}
     </p>

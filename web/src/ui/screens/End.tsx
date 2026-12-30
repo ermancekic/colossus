@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { red, ui } from '../../assets/manifest';
+import { red, sites, ui } from '../../assets/manifest';
 import type { Merit, Outcome } from '../../generated/types';
 import { t } from '../../i18n';
 import { saves, type SaveEntry } from '../../save';
@@ -10,6 +10,7 @@ import { Button } from '../parts/Button';
 import { Dialog } from '../parts/Dialog';
 import { Icon, Sprite, type IconName } from '../parts/Sprite';
 import { housesWithNames } from '../play/tables';
+import { farthest } from '../settings';
 
 interface EndProps {
   session: GameSession;
@@ -40,6 +41,36 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
     const result = await saves.load(entry.id);
     if (result.ok) onTakeUp(result.value);
   };
+  const ways = (
+    <div className="row centered">
+      {arrived && (
+        <Button icon="steady" className="large main on-again" tip={t.end.travelOnAbout} onClick={onTravelOn}>
+          <span>
+            {t.end.travelOn}
+            <small>{t.end.harder}</small>
+          </span>
+        </Button>
+      )}
+      {!arrived &&
+        trail.map((entry, i) => (
+          <Button
+            key={entry.id}
+            icon={i === 0 ? 'steady' : undefined}
+            className={i === 0 ? 'large main' : 'large'}
+            tip={`${entry.stretch === undefined ? entry.name : t.saves.start(entry.leg + 1)}\n${t.people.count(entry.people)}, ${t.format.clock(entry.tick)}`}
+            onClick={() => void takeUp(entry)}
+          >
+            {i === 0 ? t.end.takeUp(entry.leg + 1) : t.end.orAt(entry.leg + 1)}
+          </Button>
+        ))}
+      <Button icon="goal" className="large" onClick={onNew}>
+        {t.end.again}
+      </Button>
+      <Button icon="back" className="large" onClick={onHome}>
+        {t.end.home}
+      </Button>
+    </div>
+  );
   return (
     <Dialog
       title={headline(outcome, beast)}
@@ -47,6 +78,9 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
       sound="ui/page"
       unasked
     >
+      {/* Whoever has lost sees first how little was missing, and right below that the way back onto the road. */}
+      {!arrived && <Road session={session} />}
+      {!arrived && ways}
       <div className="pages">
         <div className="numbers">
           <div className="verdict-row">
@@ -85,35 +119,52 @@ export function End({ session, onTravelOn, onTakeUp, onNew, onHome }: EndProps) 
           arrived={arrived}
         />
       </div>
-      <div className="row centered">
-        {arrived && (
-          <Button icon="steady" className="large main on-again" tip={t.end.travelOnAbout} onClick={onTravelOn}>
-            <span>
-              {t.end.travelOn}
-              <small>{t.end.harder}</small>
-            </span>
-          </Button>
-        )}
-        {!arrived &&
-          trail.map((entry, i) => (
-            <Button
-              key={entry.id}
-              icon={i === 0 ? 'steady' : undefined}
-              className={i === 0 ? 'large main' : 'large'}
-              tip={`${entry.stretch === undefined ? entry.name : t.saves.start(entry.leg + 1)}\n${t.people.count(entry.people)}, ${t.format.clock(entry.tick)}`}
-              onClick={() => void takeUp(entry)}
-            >
-              {i === 0 ? t.end.takeUp(entry.leg + 1) : t.end.orAt(entry.leg + 1)}
-            </Button>
-          ))}
-        <Button icon="goal" className="large" onClick={onNew}>
-          {t.end.again}
-        </Button>
-        <Button icon="back" className="large" onClick={onHome}>
-          {t.end.home}
-        </Button>
-      </div>
+      {arrived && ways}
     </Dialog>
+  );
+}
+
+/** Closer to the best journey so far than this is the same place, permille. */
+const SAME_PLACE = 15;
+
+/** The whole road once more: where it ended, how far the best journey before this one came, and what was missing. */
+function Road({ session }: { session: GameSession }) {
+  const { route } = session.hud.get();
+  const { leg, legs, leg_length, leg_left, journey_ticks } = route;
+  const come = Math.round(((leg + 1 - leg_left / Math.max(1, leg_length)) * 1000) / legs);
+  // Before this one is written down as well.
+  const [best] = useState(farthest.get);
+  useEffect(() => farthest.update((before) => Math.max(before, come)), [come]);
+  const { percent, span } = t.format;
+  const at = (permille: number) => ({ left: `${permille / 10}%` });
+  return (
+    <figure className="road-end" role="img" aria-label={t.end.road.came(percent(come))}>
+      <div className="cloth">
+        <Sprite spec={ui.band} tag="left" />
+        <Sprite spec={ui.band} tag="middle" className="fill" />
+        <Sprite spec={ui.band} tag="right" />
+      </div>
+      <div className="road-marks">
+        <i className="road-behind" style={{ width: `${come / 10}%` }} />
+        {Array.from({ length: legs - 1 }, (_, i) => (
+          <i key={i} className="road-notch" style={at(((i + 1) * 1000) / legs)} />
+        ))}
+        {best > come + SAME_PLACE && best < 1000 && (
+          <span className="road-best" style={at(best)} data-tip={t.end.road.best(percent(best))}>
+            <Sprite spec={sites.mark} tag="wave" />
+          </span>
+        )}
+        <Sprite spec={ui.walker} tag="walk" className="road-beast" style={at(come)} />
+        <span className="road-goal">
+          <Sprite spec={ui.medal} tag="plain" />
+          <Icon name="goal" />
+        </span>
+      </div>
+      <figcaption>
+        <strong>{t.end.road.missing(span(journey_ticks))}</strong>
+        {best > 0 && come > best + SAME_PLACE && <span> {t.end.road.record}</span>}
+      </figcaption>
+    </figure>
   );
 }
 

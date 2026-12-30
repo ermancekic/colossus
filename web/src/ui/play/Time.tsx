@@ -19,6 +19,7 @@ interface TimeProps {
   onMenu: () => void;
 }
 
+/** The hour as a sign, how fast the time runs, sound and menu. */
 export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
   const { session } = useGame();
   const speed = useReadable(session.speed);
@@ -29,6 +30,15 @@ export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
   return (
     <section className="panel time">
       <div className="row">
+        <span
+          className="hour"
+          role="img"
+          aria-label={[t.hours.names[part], t.time.elapsed(elapsed)].join(', ')}
+          data-tip={[tip, t.time.elapsed(elapsed)].join('\n')}
+        >
+          {speed === 0 && <strong>{t.time.paused}</strong>}
+          <Icon name={part} />
+        </span>
         <Button
           icon="pause"
           aria-pressed={speed === 0}
@@ -53,10 +63,6 @@ export function Time({ onPause, onSpeed, onMenu }: TimeProps) {
         />
         <Button icon="menu" tip={`${t.time.menu} (Esc)`} onClick={onMenu} />
       </div>
-      <span className="caption" data-tip={tip}>
-        <Icon name={part} />
-        {speed === 0 ? <strong>{t.time.paused}</strong> : t.time.elapsed(elapsed)}
-      </span>
     </section>
   );
 }

@@ -22,19 +22,22 @@ test('a Tent becomes a Cabin with a name, and weighs what was promised', async (
   await find(page, /^Improve: Cabin/);
   const load = page.locator('.gauge.narrow .change');
   const lean = page.locator('.gauge:not(.narrow) .change');
-  await expect(load).not.toContainText('→');
+  await expect(load).toHaveCount(0);
 
   await button(page, /^Improve/).hover();
   const tip = page.getByRole('tooltip');
   await expect(tip).toContainText('3 beds instead of 2');
   await expect(tip).toContainText(/Closed for about 0:\d\d\./);
   const promised = [await load.locator('strong').textContent(), await lean.locator('strong').textContent()];
+  const gauge = (name: string) => page.locator('.balance').getByRole('img', { name });
 
   await button(page, /^Improve/).click();
   await expect(card(page)).toContainText('Will be a Cabin');
   await expect(button(page, /^Improve/)).toBeHidden();
-  await expect(load).toHaveText(`Load${promised[0]}`);
-  await expect(lean).toHaveText(`Balance${promised[1]}`);
+  // The mouse still lies where the button was, but nothing is to be decided any more.
+  await expect(load).toHaveCount(0);
+  await expect(gauge(`Load: ${promised[0]}`)).toBeVisible();
+  await expect(gauge(`Balance: ${promised[1]}`)).toBeVisible();
 
   await page.keyboard.press('3');
   const told = message(page, /’s Cabin stands/);

@@ -1,7 +1,8 @@
 import type { AlertCode, Gauge, Hud } from '../../generated/types';
-import { t, type Gait } from '../../i18n';
+import { capital, t, type Gait } from '../../i18n';
 import { useHud } from '../game';
 import { Icon } from '../parts/Sprite';
+import { Turn } from '../parts/Turn';
 import { isStill } from './danger';
 import { areUp, areUpAhead, factsOf, iconOf, isHot, nextOf } from './dunes';
 import { deepOf, seaOf } from './tide';
@@ -88,10 +89,9 @@ function outlookOf({ gauge, awake, ticks, trend, lull, limit }: NonNullable<Hud[
 
 /**
  * The one number of the land we are in, always in the middle below the belt, and
- * beside it what comes next, where that matters. The tip tells where it leads.
- * `narrow`: no room for all the words.
+ * beside it when the next thing comes, where that matters. The tip has the words.
  */
-export function LandNumber({ narrow }: { narrow: boolean }) {
+export function LandNumber() {
   const now = useHud((hud) => {
     const { land, alerts, beast } = hud;
     if (!land) return null;
@@ -133,9 +133,14 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
   const words = t.gauges[gauge];
   if (over)
     return (
-      <span className="land" data-tip={`${words.over.text}\n${words.over.about}`}>
+      <span
+        className="land over"
+        role="img"
+        aria-label={words.over.text}
+        data-tip={`${words.over.text}\n${words.over.about}`}
+      >
         <Icon name={gauge} />
-        {narrow ? words.over.short : words.over.text}
+        <Icon name="check" />
       </span>
     );
   return (
@@ -148,12 +153,12 @@ export function LandNumber({ narrow }: { narrow: boolean }) {
       data-tip={tip}
     >
       <Icon name={gauge} />
-      <strong>{narrow ? now.brief : now.wide}</strong>
-      {trend !== 0 && <i className={trend > 0 ? 'turn up' : 'turn down'}>{'\u2192'}</i>}
+      <strong>{now.brief}</strong>
+      {trend !== 0 && <Turn up={trend > 0} good={trend < 0} />}
       {next && (
-        <span className="next">
+        <span className="next" aria-label={next.words} data-tip={capital(next.words)}>
           <Icon name={next.icon} />
-          {narrow ? next.time : next.words}
+          {next.time}
         </span>
       )}
     </span>

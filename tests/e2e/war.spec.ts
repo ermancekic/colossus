@@ -8,7 +8,8 @@ const blow = (page: Page, name: string) => page.getByRole('button', { name, exac
 const struck = (page: Page, name: string) => page.getByRole('button', { name, exact: true, disabled: true });
 
 /** By day we see them from behind or on the road ahead, at night only their torches. */
-const warned = (page: Page) => page.getByRole('alert').filter({ hasText: /behind|ahead/ });
+const warned = (page: Page) =>
+  page.getByRole('alert').filter({ has: page.getByRole('meter', { name: /behind|ahead/i }) });
 
 test('meet a raid with all four blows and call to arms', async ({ page }) => {
   const comes: Parameters<typeof scene>[2] = (events, hud) =>
@@ -122,7 +123,7 @@ test('choose the way while attackers are on their way', async ({ page }) => {
   await expect(ways).toBeHidden();
   await button(page, /^Fork \d+:\d\d$/).click();
   await ways
-    .getByRole('button', { name: /flat|steep/ })
+    .getByRole('button', { name: /Flat|Steep/ })
     .first()
     .click();
   await expect(ways).toBeHidden();

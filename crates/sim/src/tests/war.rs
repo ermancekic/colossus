@@ -1440,8 +1440,8 @@ fn for_every_foe_that_comes_in_numbers_one_of_our_weapons_is_made() {
     for big in [FoeKind::Butcher, FoeKind::Cart, FoeKind::Troll, FoeKind::Wyrm, FoeKind::OldHeron] {
         assert_eq!(by(big), [BuildingKind::Ballista], "{big:?}");
     }
-    // Hounds are under the hooves before anybody has drawn a bow.
-    assert!(by(FoeKind::Hound).is_empty());
+    // Hounds are under the hooves before anybody has drawn a bow, and nobody should fight a sleeper.
+    assert!(by(FoeKind::Hound).is_empty() && by(FoeKind::Hushed).is_empty());
     for weapon in [BuildingKind::Guardhouse, BuildingKind::Kettle, BuildingKind::Nest, BuildingKind::Ballista] {
         assert!(counters.iter().any(|counter| counter.by.contains(&weapon)), "{weapon:?} is made for nobody");
     }

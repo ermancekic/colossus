@@ -34,6 +34,8 @@ export interface Ruins {
   awake: boolean;
   empty: boolean;
   beds: number;
+  /** Ticks until somebody walks in his sleep. */
+  stroll: number;
 }
 export interface Built {
   id: number;

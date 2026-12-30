@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useNews, useReadable } from '../hooks';
 import { Button } from '../parts/Button';
+import { Keyed } from '../parts/Keyed';
 import { Icon, Sprite } from '../parts/Sprite';
 import { layout } from '../scale';
 import { learnedSteps, STEPS } from '../settings';
@@ -17,25 +18,30 @@ export function Step({ id, done, asks, busy }: Told & { busy: Busy }) {
   const known = useReadable(learnedSteps);
   useNews(`${id} ${done}`, done ? 'ui/learned' : 'ui/hint');
   const [title, text] = wordsOf({ id, done, asks }, busy, { homeless, beast: session.beastName, left });
+  const at = Math.min(known.length + (done ? 0 : 1), STEPS.length);
   return (
     <aside className={`cloth-panel hint step ${done ? 'done' : ''}`} role="status">
-      <Icon name={done ? 'check' : STEP_ICONS[id]} />
+      <Icon name={done ? 'check' : STEP_ICONS[id]} className="twice" />
       <p>
-        <span className="soft">
-          {t.steps.count(Math.min(known.length + (done ? 0 : 1), STEPS.length), STEPS.length)}
-        </span>
         <strong>{title}</strong>
-        {text}
+        <Keyed text={text} />
       </p>
-      {id === 'end' ? (
-        <Button onClick={learnAll}>{t.understood}</Button>
-      ) : (
-        !done && (
-          <Button className="small" tip={`${t.steps.skip}\n${t.steps.skipAbout}`} onClick={learnAll}>
-            {t.steps.skip}
-          </Button>
-        )
-      )}
+      <span className="step-side">
+        <span className="notches" role="img" aria-label={t.steps.count(at, STEPS.length)}>
+          {STEPS.map((step, i) => (
+            <i key={step} className={i + 1 < at ? 'notch done' : i + 1 === at ? 'notch here' : 'notch'} />
+          ))}
+        </span>
+        {id === 'end' ? (
+          <Button onClick={learnAll}>{t.understood}</Button>
+        ) : (
+          !done && (
+            <Button className="small" tip={`${t.steps.skip}\n${t.steps.skipAbout}`} onClick={learnAll}>
+              {t.steps.skip}
+            </Button>
+          )
+        )}
+      </span>
     </aside>
   );
 }

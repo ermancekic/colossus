@@ -58,6 +58,9 @@ export const learnedSteps = persistent<readonly StepId[]>(
   seenHints.get().length >= NO_BEGINNER ? STEPS : [],
 );
 
+/** How far the best of all journeys has come, permille of the way to the valley. */
+export const farthest = persistent('colossus-farthest', 0);
+
 /** Encounters this player has met, on whatever journey. A new one begins with others. */
 export const knownTales = persistent<readonly Encounter[]>('colossus-tales', []);
 

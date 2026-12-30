@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import type { Event, Hud } from '../../web/src/generated/types.ts';
-import { button, expect, expectCaptionsApart, hurryUntil, message, pressed, test } from './player.ts';
+import { button, expect, expectCaptionsApart, hurryUntil, message, pressed, sign, test } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { isPeaceful, scene, sceneAfter } from '../support/scenes.ts';
 import { changed, inTheRuins, read } from '../support/states.ts';
@@ -16,7 +16,7 @@ const listeners = (page: Page) => page.getByRole('status', { name: 'They are her
 const calling = (page: Page) => page.locator('.call').allTextContents();
 
 /** The city is about to notice our town. */
-const loudTown = changed(read('full-town'), (state) => inTheRuins(state, { stir: 600_000, beds: 9 }));
+const loudTown = changed(read('full-town'), (state) => inTheRuins(state, { stir: 600_000, beds: 9, stroll: 90_000 }));
 const doors = () => sceneAfter(loudTown, 'doors', 50, (events, hud) => has(events, 'hushed_wake') && alone(hud()));
 
 test('wake the Fallen City and get away by standing still and holding on', async ({ page }) => {
@@ -69,10 +69,8 @@ test('on a small laptop the words below the belt do not touch each other', async
   );
   await expect(heard(page)).toBeVisible();
   await expectCaptionsApart(page);
-  // The worry comes with what helps, and with its key, where there is room for more than the worst.
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await hurryUntil(page, page.getByText('Something turns over in its sleep'));
-  await expect(page.getByText(/^Stand still \(Q\)\. Hold on \(X\)/)).toBeVisible();
+  // The worry comes with what helps, and with its key.
+  await hurryUntil(page, sign(page, /^Something turns over in its sleep\. Stand still \(Q\)\. Hold on \(X\)/));
 });
 
 test('on a small laptop the line about them says what the sky has no room for', async ({ page }) => {

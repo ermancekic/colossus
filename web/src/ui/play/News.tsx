@@ -1,31 +1,51 @@
+import { t } from '../../i18n';
 import type { SaveError } from '../../save';
-import { useHud } from '../game';
+import { useGame, useHud } from '../game';
 import { useReadable } from '../hooks';
-import { Alerts, Asides, useAlerts } from './Alerts';
+import { Icon } from '../parts/Sprite';
 import { inDanger } from './danger';
 import type { Detail } from './details';
-import { MessageList } from './MessageList';
-import { digestOf, type Messages } from './messages';
+import { newsOf, subjectOf, type Messages } from './messages';
+import { Signs } from './Signs';
+import { useTold, worriesOf } from './told';
 
 interface NewsProps {
   messages: Messages;
-  /** Warnings at once. */
-  most: number;
   saveError: SaveError | null;
-  /** The road can be set on fire elsewhere. */
-  burning: boolean;
   onOpen: (detail: Detail) => void;
 }
 
-/** One column below the beast: what needs attention, and what has just happened as far as there is room. In danger only the worst of it. */
-export function News({ messages, most, saveError, burning, onOpen }: NewsProps) {
+/** One column below the beast: a sign for everything that wants something, and what has just happened in a line or two. */
+export function News({ messages, saveError, onOpen }: NewsProps) {
+  const { view } = useGame();
+  const told = useTold(saveError, onOpen);
   const danger = useHud(inDanger);
-  const told = digestOf(useAlerts(), useReadable(messages.list), { danger, most, button: !burning });
+  const news = newsOf(useReadable(messages.list), useHud(worriesOf), danger);
   return (
-    <div className={danger ? 'news brief' : 'news'}>
-      <Alerts alerts={told.alerts} brief={danger} saveError={saveError} burning={burning} onOpen={onOpen} />
-      <MessageList messages={told.messages} brief={danger} />
-      {!danger && <Asides />}
+    <div className="news">
+      <Signs told={told} />
+      <ul className="messages" aria-live="polite" aria-label={t.common.messages}>
+        {news.map((message) => {
+          const subject = subjectOf(message);
+          const line = (
+            <>
+              <Icon name={message.icon} />
+              <span>{(danger && message.brief) || message.text}</span>
+            </>
+          );
+          return (
+            <li key={message.key} className={`message ${message.tone}`} data-tip={message.text}>
+              {subject ? (
+                <button type="button" onClick={() => view.selection.set(subject)}>
+                  {line}
+                </button>
+              ) : (
+                line
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

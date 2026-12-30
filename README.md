@@ -152,7 +152,7 @@ You can set out without reading any of this. On your first journey a card says w
 | <kbd>F</kbd> <kbd>S</kbd> <kbd>X</kbd> <kbd>H</kbd> | Feed, scratch, hold on, call everyone home |
 | <kbd>C</kbd> <kbd>V</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>M</kbd> | In a fight: stomp, toss, roar, shake off, to arms |
 | <kbd>L</kbd> | Burn the road behind you: costs wood, holds up the Frost and whoever follows |
-| <kbd>B</kbd> <kbd>I</kbd> <kbd>P</kbd> | Build, stores, people |
+| <kbd>B</kbd> <kbd>I</kbd> <kbd>P</kbd> <kbd>J</kbd> | Build, stores, people, what has happened |
 | Arrow keys, <kbd>Enter</kbd> | Choose a building, move it, put it down |
 | <kbd>N</kbd> | Sound off and on |
 | <kbd>Esc</kbd> <kbd>F1</kbd> | Back or menu, short guide |
@@ -188,7 +188,7 @@ flowchart LR
 
 - **The rules live in one place.** The simulation is a Rust crate that knows no browser, no files and no floating point numbers. The front end asks it what is allowed, what it costs and what it does.
 - **The same journey everywhere.** A test plays recorded journeys natively and in WebAssembly, and both have to come out the same.
-- **Bots judge the balance.** Eleven kinds of player walk a thousand journeys. The careful one usually arrives, the greedy one usually does not, and the one who does nothing never does. The [bot report](docs/bot-bericht.md) says when and why.
+- **Bots judge the balance.** Eleven kinds of player walk a thousand journeys. The careful one usually arrives, the one in a hurry usually does not, and the one who does nothing never does. Others draw their towns by lot, so that no building is ballast. The [bot report](docs/bot-bericht.md) says when and why.
 - **Old journeys go on.** The tests keep a real save of every earlier version, and each has to load.
 - **Every picture is drawn, not generated.** Sprites, tiles and icons come from [Pixelator](https://github.com/ermancekic/Pixelator), a pixel art editor that AI agents draw with, stroke by stroke. A test reads every pixel and allows only the colours of its palette. Light, weather and smoke are code.
 - **Every sound has its moment.** Hooves on six kinds of ground, a town that creaks louder the more crooked it sits, 23 pieces of music around one phrase of five notes. They were made with the sound model of [OpenAI Codex](https://openai.com/codex/) from a [list of orders](scripts/sound/orders.ts), then cut and mixed by scripts. The compiler asks of every event in the simulation what it sounds like.

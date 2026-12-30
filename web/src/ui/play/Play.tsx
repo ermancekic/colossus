@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { afterRunning } from '../../game/countdown';
+import { Observable } from '../../game/observable';
 import type { ViewState } from '../../game/view-state';
 import { Head } from '../../generated/layout';
 import type { Aftermath, Command, Hud } from '../../generated/types';
@@ -7,7 +8,7 @@ import type { GameSession } from '../../sim/contract';
 import { t } from '../../i18n';
 import type { SaveError } from '../../save';
 import { sounds } from '../../sound';
-import { Game, type GameContext } from '../game';
+import { Game, useGame, type GameContext } from '../game';
 import { useHeight, useReadable, useSame, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { layout } from '../scale';
@@ -52,6 +53,8 @@ import { buildsAny, useStep } from './steps';
 import { StoresCard } from './StoresCard';
 import { isWading } from './tide';
 import { Time } from './Time';
+import { isPressing } from './told';
+import { Voice } from './Voice';
 import { Blows, comingOf, Coming, Fight, fireAt, isFight, isUnfought, roomForFight } from './War';
 import { isCalled } from './wood';
 import { isStormy } from './worries';
@@ -83,8 +86,9 @@ const BEGINS_TO_READ_MS = 1_200;
 /** Everything around the beast while the journey goes on. */
 export function Play({ session, view, covered, away, saveError, onMenu, onGuide, onOffer }: PlayProps) {
   const { compact, low, scale } = useReadable(layout);
-  const { messages, sky, tempo } = useMemo(
+  const { messages, sky, tempo, named } = useMemo(
     () => ({
+      named: new Observable(''),
       messages: new Messages(session),
       sky: new Sky(session, view.hushed),
       tempo: new Tempo(session, caution.get),
@@ -104,6 +108,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     (): GameContext => ({
       session,
       view,
+      named,
       act(command) {
         const fatal = isFatal(command, session.hud.get());
         if (fatal && !messages.means(JSON.stringify(command), t.deeds.killsAsk(session.beastName))) return false;
@@ -118,7 +123,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       },
       askForLife: onOffer,
     }),
-    [session, view, messages, onOffer],
+    [session, view, named, messages, onOffer],
   );
 
   const [building, setBuilding] = useState(false);
@@ -187,7 +192,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   // Below the town the fork would take the picture of a storm as well.
   // Nor does anybody compare two roads while there is fighting.
   const waits = useSelect(session.hud, (hud) => forkWaits(hud, parade || lesson || danger || (low && isStormy(hud))));
-  const moment = useSelect(session.hud, (hud) => isWading(hud) || isCalled(hud));
+  const pressing = useSelect(session.hud, isPressing);
+  const moment = useSelect(session.hud, (hud) => isWading(hud) || isCalled(hud)) || (hint === null && pressing);
   const folded = foldedOf({
     low,
     placing,
@@ -261,14 +267,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
   const lowered = useRef<Claim | null>(null);
   if ((invaded || unfought) && (card === 'demand' || card === 'shaking')) lowered.current = card;
   else if (lowered.current !== card) lowered.current = null;
-  const atTheRoad =
-    low &&
-    // Whoever walks in his sleep does so on the road, and there he is to be seen. So are those
-    // of whom the first steps speak, as long as there is any sky for the words.
-    (card === 'fork' ||
-      (card === 'hint' && (hint ? hint !== 'walker' : compact)) ||
-      isStory(card) ||
-      (card !== null && lowered.current === card));
+  const atTheRoad = low && (card === 'fork' || isStory(card) || (card !== null && lowered.current === card));
   const urgentCard = card !== null && isUrgent(card);
   useEffect(() => {
     // An encounter leaves no sky, and nobody is torn from what came of it for a landscape.
@@ -339,6 +338,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       build: () => setBuilding((open) => !open),
       stores: () => openDetail(detail === 'stores' ? null : 'stores'),
       people: () => openDetail(detail === 'people' ? null : 'people'),
+      log: () => openDetail(detail === 'log' ? null : 'log'),
       guide: onGuide,
       burn,
       horn: () => {
@@ -392,14 +392,8 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
         inert={away}
       >
         <div className="top-left">
-          <BeastCard />
-          <News
-            messages={messages}
-            most={compact ? 2 : 3}
-            saveError={saveError}
-            burning={fire !== null && !silence}
-            onOpen={openDetail}
-          />
+          <BeastCard onLog={() => openDetail(detail === 'log' ? null : 'log')} />
+          <News messages={messages} saveError={saveError} onOpen={openDetail} />
         </div>
         <div className="top-middle">
           <Belt onFork={() => bring('fork')} onTale={askTale} />
@@ -410,6 +404,14 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
             >
               <Fight fire={fire === 'line'} told={told} />
               <Busy />
+              <Voice
+                quiet={!!shown || speaking || danger}
+                brief={danger}
+                narrow={compact}
+                burning={fire !== null}
+                saveError={saveError}
+                onOpen={openDetail}
+              />
             </div>
           )}
           {/* Where the roofs begin right below the belt, one line of sky is left. */}
@@ -420,7 +422,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
-          {beside ? shown : !placing && <DetailPanel detail={detail} onClose={closeDetail} />}
+          {beside ? shown : !placing && <DetailPanel detail={detail} log={messages.log} onClose={closeDetail} />}
         </div>
         <div className="bottom">
           {atTheRoad && waiting}
@@ -429,16 +431,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
             {placing ? <PlacingCard /> : building && <BuildBar onClose={() => setBuilding(false)} />}
             {!(compact && building && !placing) && (
               <div className="bottom-row">
-                <Button
-                  icon="build"
-                  className="build-button"
-                  data-teach="build"
-                  aria-pressed={building}
-                  tip={`${t.build.open} (B)`}
-                  onClick={() => setBuilding(!building)}
-                >
-                  {t.build.open}
-                </Button>
+                <BuildButton open={building} onClick={() => setBuilding(!building)} />
                 <section className="panel controls">
                   {fighting && !placing ? (
                     <>
@@ -458,6 +451,25 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
         {step && !step.done && pointing && <Pointer {...step} busy={busy} />}
       </div>
     </Game>
+  );
+}
+
+/** The only wooden button with a word on it: with this everything begins. */
+function BuildButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  const { named } = useGame();
+  const advised = useReadable(named).includes('B');
+  return (
+    <Button
+      icon="build"
+      className="build-button"
+      data-teach="build"
+      aria-pressed={open}
+      calls={advised && !open && 'B'}
+      tip={`${t.build.open} (B)`}
+      onClick={onClick}
+    >
+      {t.build.open}
+    </Button>
   );
 }
 
@@ -513,6 +525,8 @@ function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
     over: outcome !== null,
   }));
   const arrived = useRef(false);
+  /** The flight down from the clouds takes as long as it takes, and the beast walks on meanwhile. */
+  const landing = useRef(away);
   useEffect(() => {
     const { leg_length, leg_left } = session.hud.get().route;
     if (over) arrived.current = true;
@@ -520,7 +534,9 @@ function useStretchTitle(session: GameSession, sky: Sky, away: boolean): void {
       arrived.current = false;
       // Not before everything around the picture is back.
       afterRunning(session, RETURNS_MS, () => sky.say(t.sky.onAgain, ROOM.peace));
-    } else if (!away && leg_length - leg_left < ENTERED)
+    } else if (!away && (landing.current || leg_length - leg_left < ENTERED)) {
+      landing.current = false;
       sky.say({ title: t.legTitle(biome), line: t.lands[biome].lesson, heavy: true }, ROOM.free, false);
+    }
   }, [session, sky, leg, biome, away, over]);
 }

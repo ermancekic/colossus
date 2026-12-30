@@ -176,9 +176,9 @@ test('the card speaks of what the arrow shows', () => {
   const [waits, crowded] = [met(begun(), true), met(begun(), false)];
   for (const busy of [FREE, CHOOSING]) {
     const { words, first } = says('people', waits, busy, survey(ALL, ALL));
-    expect([words, first]).toEqual([expect.stringMatching(/There is a bed .* Click them/), 'site-77']);
+    expect([words, first]).toEqual([expect.stringMatching(/Somebody waits .*Click them/), 'site-77']);
   }
-  expect(says('people', crowded, FREE, survey(ALL, ALL)).words).toMatch(/has no bed .*Open the buildings/);
+  expect(says('people', crowded, FREE, survey(ALL, ALL)).words).toMatch(/need a bed first.*Open the buildings/);
   for (const [id, hud] of [
     ['tent', waits],
     ['people', crowded],

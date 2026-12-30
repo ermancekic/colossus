@@ -118,15 +118,17 @@ test('the advice before and in a deep changes with what we do', () => {
   const session = sea(HEAVY);
   pass(session, 2);
   const before = deepOf(hudOf(session))!;
-  const { remedy } = t.gauges.draft.worry;
-  expect(remedy(before)).toMatch(
-    /^It would cost \d+% health and \w+ goods(, and batter .+ houses)?\. Throw something overboard \(I\), or wait \d+:\d\d \(Q\)\.$/,
-  );
+  const { remedy, costs } = t.gauges.draft.worry;
+  expect(remedy(before)).toMatch(/^Throw something overboard \(I\), or wait \d+:\d\d \(Q\)\.$/);
+  expect(costs(before)).toMatch(/^It would cost \d+% health and \w+ goods(, and batter .+ houses)?\.$/);
   const told = (facts: Partial<DeepFacts>) => remedy({ ...before, ...facts });
-  expect(told({ chokes: null, pieces: 2, hurt: 0 })).toMatch(/^It would cost two goods\. /);
-  expect(told({ chokes: '3%', pieces: 1, hurt: 0 })).toMatch(/^It would cost 3% health and one piece of our goods\. /);
-  // The beds in there are gone as well, and nobody has to look for that in a tip.
-  expect(told({ chokes: '3%', pieces: 40, hurt: 9 })).toContain('and 40 goods, and batter nine houses. ');
+  const price = (facts: Partial<DeepFacts>) => costs({ ...before, ...facts });
+  expect(price({ chokes: null, pieces: 2, hurt: 0 })).toBe('It would cost two goods.');
+  expect(price({ chokes: '3%', pieces: 1, hurt: 0 })).toBe('It would cost 3% health and one piece of our goods.');
+  // The beds in there are gone as well.
+  expect(price({ chokes: '3%', pieces: 40, hurt: 9 })).toContain('and 40 goods, and batter nine houses.');
+  // Once we are in there it is too late to ask.
+  expect(price({ time: null })).toBeUndefined();
   expect(told({ still: true })).toMatch(/^The ebb helps us: dry in /);
   const inside = { time: null, out: '0:18', wave: '0:04' };
   expect(told(inside)).toBe('Hold on (X), and do not stop. Out in 0:18.');

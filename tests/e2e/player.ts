@@ -20,6 +20,11 @@ export const test = base.extend({
 
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 export const pressed = (page: Page, name: string | RegExp) => page.getByRole('button', { name, pressed: true });
+/** The small sign of something that wants something from us. Its words are its name. */
+export const sign = (page: Page, words: string | RegExp) =>
+  page.getByRole('list', { name: 'Worries' }).getByRole('button', { name: words });
+/** The one line below the belt that speaks. */
+export const voice = (page: Page) => page.locator('.voice');
 /** What the town tells below the beast. */
 export const message = (page: Page, text: string | RegExp) =>
   page.getByRole('list', { name: 'Messages' }).getByRole('listitem').filter({ hasText: text });

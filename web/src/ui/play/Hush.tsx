@@ -3,6 +3,7 @@ import type { FoeKind, Hud } from '../../generated/types';
 import { Head } from '../../generated/layout';
 import { t } from '../../i18n';
 import { useGame, useHud } from '../game';
+import { Keyed } from '../parts/Keyed';
 import { Icon, type IconName } from '../parts/Sprite';
 import { isStill } from './danger';
 import { againstDry, isDry } from './dunes';
@@ -117,7 +118,7 @@ export function Advised({ children, advice, ends, urgent }: AdvisedProps) {
     <section className="panel strip hush" role="status" aria-label={t.war.here}>
       <span className="places">{children}</span>
       <strong role={urgent ? 'alert' : undefined}>
-        {advice} {ends && <span className="ends">{ends}</span>}
+        <Keyed text={advice} /> {ends && <span className="ends">{ends}</span>}
       </strong>
     </section>
   );

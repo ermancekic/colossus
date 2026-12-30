@@ -188,7 +188,7 @@ interface GaugeWords {
   /** It was too much, and it does not get better. */
   lasts: string;
   /** Nothing is left to fear. `short`: for a narrow belt. */
-  over: { text: string; short: string; about: string };
+  over: { text: string; about: string };
   /** What happens at the limit, and when, if everybody goes on like this. */
   limit: string;
   soon: (time: string) => string;
@@ -400,6 +400,8 @@ interface DraftWords extends GaugeWords {
     inside: (facts: DeepFacts) => string;
     briefly: (deep: DeepFacts | null) => string;
     remedy: (facts: DeepFacts) => string;
+    /** What it would cost to go in there now, as long as we are not in it. */
+    costs: (facts: DeepFacts) => string | undefined;
   };
   /** `wades`: we are in a deep. `lies`: worn out. `rope`: one that holds. `holds`: everybody holds on, and nobody works. */
   swims: {
@@ -456,7 +458,6 @@ export const gauges: {
     lasts: 'They find us for as long as they hear us.',
     over: {
       text: 'Nobody left to wake',
-      short: 'all gone',
       about: 'We may be as loud as we like until the border.',
     },
     limit: 'At 100% they are up.',
@@ -570,7 +571,6 @@ export const gauges: {
     lasts: 'It lies there.',
     over: {
       text: 'Nobody is thirsty',
-      short: 'cool',
       about: 'The water keeps us cool until the border.',
     },
     limit: 'At 100% the beast lies down where it stands.',
@@ -598,7 +598,7 @@ export const gauges: {
   },
   bloom: {
     name: 'Who is in bloom',
-    number: (blooms, hold, narrow) => (narrow ? `${blooms} / ${hold}` : `${blooms} in bloom, ${hold} can hold`),
+    number: (blooms, hold, narrow) => (narrow ? `${blooms}/${hold}` : `${blooms} in bloom, ${hold} can hold`),
     does: 'Whoever is in bloom neither eats nor tires, and works a third faster. But they do not fight, and do not help anybody.',
     holds: (count) =>
       `At the edge of the wood each of us can hold one of them. ${capital(f.words(count))} ${count === 1 ? 'is' : 'are'} fit for it.`,
@@ -678,7 +678,6 @@ export const gauges: {
     lasts: 'The wood calls for as long as we stand here.',
     over: {
       text: 'It falls off',
-      short: 'falls off',
       about: 'Out here it lasts for less than a minute. Whoever was in bloom will be hungry, tired and sad.',
     },
     limit: 'At the edge the wood calls them all at once.',
@@ -702,7 +701,6 @@ export const gauges: {
     lasts: 'One wave comes after the other until we walk on.',
     over: {
       text: 'No more deeps',
-      short: 'no more deeps',
       about: 'From here on the water only comes up to the knees of our beast.',
     },
     limit: 'What is above the mark the sea takes.',
@@ -719,7 +717,7 @@ export const gauges: {
       amount === 0
         ? 'As we are now we get through dry, most likely.'
         : `As we are now its waves would take a part of our goods. We would have to throw some of them away, or wait ${f.span(ticks)} for the ebb. High decks stay dry.`,
-    number: (time, holds, narrow) => (narrow ? `${time}: ${holds}` : `Deep in ${time}, holds ${holds}`),
+    number: (time, holds, narrow) => (narrow ? `${holds} in ${time}` : `Deep in ${time}, holds ${holds}`),
     inside: (holds, narrow) => (narrow ? holds : `Deep, holds ${holds}`),
     next: { wave: (time) => `wave in ${time}`, out: (time) => `out in ${time}` },
     weighs: (load) => `We weigh ${load} of what the beast carries gladly.`,
@@ -742,23 +740,26 @@ export const gauges: {
         if (!deep.holds) return HOLD_AND_WALK;
         return `Next wave: ${deep.wave}`;
       },
-      remedy: ({ time, waits, patient, pieces, hurt, chokes, out, holds, still, lies }) => {
+      remedy: ({ time, waits, patient, out, holds, still, lies }) => {
         if (time) {
           if (still) return `The ebb helps us: dry in ${waits}. Or throw something overboard (I).`;
-          // The tip counts every sack. Here stands the sum, and the houses, because their beds are gone as well.
-          const goods = pieces > 0 && some(pieces, 'one piece of our goods', 'goods');
-          const price = [chokes && `${chokes} health`, goods].filter(Boolean).join(' and ') || 'nothing';
-          const houses = hurt > 0 ? `, and batter ${some(hurt, 'a house', 'houses')}` : '';
-          const ways = patient
+          return patient
             ? `Wait ${waits} (Q), or throw something overboard (I).`
             : `Throw something overboard (I), or wait ${waits} (Q).`;
-          return `It would cost ${price}${houses}. ${ways}`;
         }
         if (lies)
           return `It cannot get up yet. ${holds ? 'Throw something overboard (I), and feed it (F).' : 'Hold on (X).'}`;
         if (still) return 'Walk on (E), or one wave follows the other.';
         if (!holds) return `Hold on (X), and do not stop.${out ? ` Out in ${out}.` : ''}`;
         return 'Good. What is too heavy can still go overboard.';
+      },
+      // The number of the land counts every sack. Here stands the sum, and the houses, because their beds are gone as well.
+      costs: ({ time, pieces, hurt, chokes }) => {
+        if (!time) return undefined;
+        const goods = pieces > 0 && some(pieces, 'one piece of our goods', 'goods');
+        const price = [chokes && `${chokes} health`, goods].filter(Boolean).join(' and ') || 'nothing';
+        const houses = hurt > 0 ? `, and batter ${some(hurt, 'a house', 'houses')}` : '';
+        return `It would cost ${price}${houses}.`;
       },
     },
     swims: {

@@ -11,7 +11,7 @@ test('the flight down from the clouds ends by itself', async ({ page }) => {
   await expect(page.getByText('The Meadowlands')).toBeVisible();
 
   // Only now somebody can read what to do first, and it stays until it has been done.
-  const step = page.getByRole('status').filter({ hasText: 'First steps, 1 of 8' });
+  const step = page.getByRole('status').filter({ has: page.getByLabel('First steps, 1 of 8') });
   await expect(step).toContainText('Something for tonight');
   await page.locator('.pointer').waitFor();
   await page.getByRole('navigation', { name: 'The way ahead' }).getByRole('button').last().click();
@@ -21,16 +21,16 @@ test('the flight down from the clouds ends by itself', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Berries' })).toBeHidden();
 
   // One after the other, or none of them any more. The settings bring them back.
-  await expect(page.getByText('First steps, 2 of 8')).toBeVisible();
+  await expect(page.getByLabel('First steps, 2 of 8')).toBeVisible();
   await button(page, 'I know the way').click();
-  await expect(page.getByText(/^First steps/)).toBeHidden();
+  await expect(page.getByLabel(/^First steps/)).toBeHidden();
   await button(page, /^Menu/).click();
   await button(page, 'Settings').click();
   await button(page, 'Show them again').click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   // Somebody is down there already, so the first one may be done as soon as it is told.
-  await expect(page.getByText(/^First steps, [12] of 8/)).toBeVisible();
+  await expect(page.getByLabel(/^First steps, [12] of 8/)).toBeVisible();
 });
 
 test('a click skips the flight and does nothing else', async ({ page }) => {
@@ -71,12 +71,12 @@ test('set out, gather, build and change the pace', async ({ page }) => {
 
 test('the lower bar leaves the road to the picture', async ({ page }) => {
   await setOut(page, 'Bracken');
-  // As much as `BAR` in ui/scale.ts tells the camera, at twice the size.
+  // At most as much as `BAR` in ui/scale.ts tells the camera, at twice the size: so high it is in a fight.
   const hidden = await page
     .locator('.controls')
     .evaluate((bar) => Math.round(innerHeight - bar.getBoundingClientRect().top));
   expect(hidden).toBeLessThanOrEqual(108);
-  expect(hidden).toBeGreaterThan(90);
+  expect(hidden).toBeGreaterThan(60);
 });
 
 test('build with the keyboard only', async ({ page }) => {
@@ -100,10 +100,12 @@ test('change the choice of a branch', async ({ page }) => {
     return decided && encounter === null && war.coming === null && war.here.length === 0;
   });
   await playFile(page, chosen);
-  await button(page, /^Chosen: /).click();
+  // The signpost on the belt has turned into the land it leads to.
+  const signpost = button(page, /Chosen: /);
+  await signpost.click();
   const ways = page.getByRole('region', { name: 'Which way?' });
-  const other = ways.getByRole('button', { name: /flat|steep/, pressed: false }).first();
+  const other = ways.getByRole('button', { name: /Flat|Steep/, pressed: false }).first();
   const name = await other.getByRole('strong').textContent();
   await other.click();
-  await expect(button(page, `Chosen: ${name}`)).toBeVisible();
+  await expect(signpost).toHaveAccessibleName(new RegExp(`Chosen: ${name}`));
 });

@@ -12,6 +12,7 @@ interface KeyActions {
   build: () => void;
   stores: () => void;
   people: () => void;
+  log: () => void;
   guide: () => void;
   burn: () => void;
   horn: () => void;
@@ -94,6 +95,7 @@ export function useKeys(
             l: actions.burn,
             b: actions.build,
             p: actions.people,
+            j: actions.log,
             i: actions.stores,
             F1: actions.guide,
             Escape: actions.back,

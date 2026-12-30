@@ -13,6 +13,7 @@ import type {
 } from '../../generated/types';
 import type { Selection } from '../../game/view-state';
 import { GOODS, t } from '../../i18n';
+import type { Readable } from '../../sim/contract';
 import { clothesOf } from '../art';
 import { useGame, useHud } from '../game';
 import { useReadable, useUnfolding } from '../hooks';
@@ -26,20 +27,23 @@ import { BurnRoad } from './BurnRoad';
 import { DeedList } from './Deeds';
 import { usePanelFocus } from './focus';
 import { Improve } from './Improve';
+import type { Entry } from './messages';
 import { reasonsOf, temperOf } from './mood';
 import { lookOf, prospectOf } from './prospect';
 import { buildingIds, NOTABLE_TOLL, NOTABLE_WEAKNESS, residentIds, specOf, whyNobodyGoes } from './tables';
 
 /** Overviews that are not about one thing in the world. */
-export type Detail = 'stores' | 'people';
+export type Detail = 'stores' | 'people' | 'log';
 
 interface DetailPanelProps {
   detail: Detail | null;
+  /** All that has been told so far. */
+  log: Readable<readonly Entry[]>;
   onClose: () => void;
 }
 
 /** The panel at the right: whatever is selected, or an overview. */
-export function DetailPanel({ detail, onClose }: DetailPanelProps) {
+export function DetailPanel({ detail, log, onClose }: DetailPanelProps) {
   const { session, view } = useGame();
   const selection = useReadable(view.selection);
   const hud = useReadable(session.hud);
@@ -72,7 +76,12 @@ export function DetailPanel({ detail, onClose }: DetailPanelProps) {
   useEffect(() => {
     if (gone) view.selection.set(null);
   }, [gone, view]);
-  const shown = content ?? (detail === 'stores' ? <StoresDetail /> : detail === 'people' ? <PeopleDetail /> : null);
+  const overviews: Record<Detail, () => ReactNode> = {
+    stores: () => <StoresDetail />,
+    people: () => <PeopleDetail />,
+    log: () => <LogDetail log={log} />,
+  };
+  const shown = content ?? (detail && overviews[detail]());
   if (!shown) return null;
   const what = selection ? `${selection.type}${'id' in selection ? selection.id : ''}` : detail;
   return (
@@ -137,6 +146,43 @@ function People({ list }: { list: readonly Person[] }) {
   );
 }
 
+// ----------------------------------------------------------------- log
+
+/** What has happened, the latest first. A click shows whom or what it was about. */
+function LogDetail({ log }: { log: Readable<readonly Entry[]> }) {
+  const { view } = useGame();
+  const entries = useReadable(log);
+  return (
+    <>
+      <strong>{t.log.title}</strong>
+      {entries.length === 0 && <p className="soft">{t.log.nothing}</p>}
+      <ol className="log">
+        {entries.map(({ key, tick, icon, tone, text, about }) => {
+          const line = (
+            <>
+              <Icon name={icon} />
+              <span>
+                <span className="soft">{t.format.clock(tick)}</span> {text}
+              </span>
+            </>
+          );
+          return (
+            <li key={key} className={tone}>
+              {about ? (
+                <button type="button" onClick={() => view.selection.set(about)}>
+                  {line}
+                </button>
+              ) : (
+                line
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
 // ------------------------------------------------------------ building
 
 function BuildingDetail({ info }: { info: BuildingInfo }) {
@@ -152,8 +198,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
   const namesake = info.name === null ? undefined : book.find((named) => named.name === info.name);
   const setWorkers = (count: number) => act({ do: 'set_workers', building: info.id, count });
   const refund = t.format.goods(info.refund, t.goods);
-  const stored = t.format.goods(info.stored, t.goods);
-  const sick = info.rag !== null && (info.rag.on || !info.rag.blocked);
+  const holds = info.stored.some((amount) => amount > 0);
   return (
     <>
       <Title picture={<BuildingPicture kind={info.kind} grade={grade} />} name={t.called(info)}>
@@ -164,11 +209,11 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       {info.rag && <Rag building={info.id} rag={info.rag} />}
       {info.cap && <Roof building={info.id} cap={info.cap} />}
       {namesake?.fate && <p className="soft">{t.building.memory(namesake.name, t.book.fate(namesake, book))}</p>}
-      {/* A building site is no trouble: its progress stands below. Nor is all well where the sick lie. */}
-      {info.trouble !== 'unfinished' && (info.trouble || (info.kind !== 'altar' && !sick)) && (
-        <p className={info.trouble ? 'state lacking' : 'state fine'}>
-          <Icon name={info.trouble ? 'warning' : 'check'} />
-          {info.trouble ? t.troubles[info.trouble] : t.building.running}
+      {/* A building site is no trouble: its progress stands below. And where all is well nobody has to be told. */}
+      {info.trouble && info.trouble !== 'unfinished' && (
+        <p className="state lacking">
+          <Icon name="warning" />
+          {t.troubles[info.trouble]}
         </p>
       )}
       <Bonds info={info} />
@@ -216,9 +261,21 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
           <People list={info.patients} />
         </>
       )}
-      {stored && (
-        <p>
-          {t.building.stored}: {stored}
+      {holds && (
+        <p
+          className="held-goods"
+          role="img"
+          aria-label={`${t.building.stored}: ${t.format.goods(info.stored, t.goods)}`}
+        >
+          {GOODS.map(
+            (good, i) =>
+              info.stored[i]! > 0 && (
+                <span key={good}>
+                  <Icon name={good} />
+                  <b>{t.format.number(info.stored[i]!)}</b>
+                </span>
+              ),
+          )}
         </p>
       )}
       {info.improvable && info.progress >= 1000 && <Improve info={info} />}

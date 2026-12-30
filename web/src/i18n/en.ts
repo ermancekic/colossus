@@ -134,7 +134,8 @@ const improved: Partial<Record<BuildingKind, Better>> = {
     name: 'Infirmary',
     effect: (b) =>
       `${f.number(b.slots)} keepers for the beast, and three beds for the sick and the wounded. As long as a keeper is there, the sick get well without herbs.`,
-    gain: () => 'Three beds apart from the healthy. The sick get well there without herbs, and nobody else catches it.',
+    gain: (then, now) =>
+      `${f.number(then.slots)} keepers instead of ${f.number(now.slots)}, and three beds apart from the healthy: the sick get well there without herbs, and nobody else catches it.`,
     catch: 'As long as somebody lies there, one keeper is missing from the beast.',
   },
   store: {
@@ -894,11 +895,11 @@ export const t = {
     hearth: () => 'Food, warmth and company.',
     tent: (b) => `${many(b.beds, 'bed', 'beds')}. Light and quick to put up.`,
     house: (b) => `${many(b.beds, 'bed', 'beds')} behind thick walls. Wounds heal faster there.`,
-    store: (b) => `${f.number(b.storage)} more goods, at half their weight. Whatever we build costs a fifth less.`,
+    store: (b) => `${f.number(b.storage)} more goods, at half their weight. Whatever we build costs a quarter less.`,
     lift: (b) => `${f.number(b.slots)} gatherers climb down here.`,
     garden: (b) => `${f.number(b.slots)} gardeners grow food, wherever it neither freezes nor burns.`,
-    kitchen: () => 'Meals take 2 food instead of 3. The beast gets more out of its food, too.',
-    lodge: (b) => `${f.number(b.slots)} keepers feed, heal and calm the beast. It strikes a third more often.`,
+    kitchen: () => 'Warm meals heal, and take 2 food instead of 3. The beast gets more out of its food, too.',
+    lodge: (b) => `${many(b.slots, 'keeper', 'keepers')} for the beast and the wounded. It strikes a third more often.`,
     drum: () => 'Spares the beast, makes fighters of us all, and calls one more from every camp.',
     lookout: () => 'Sees farther. Gatherers are quicker, and no attack finds anybody outside.',
     deck: () => 'Carries a second level. The space below stays free.',
@@ -1132,7 +1133,6 @@ export const t = {
     } satisfies Record<FoeKind, string>,
     /** All that can be seen of them in the dark, and what little can be said about it. */
     torches: (ahead: boolean) => (ahead ? 'Torches on the road ahead.' : 'Torches behind us.'),
-    uncounted: 'Nobody can count them',
     uncountedAbout: 'In the dark only a scout on the Lookout can tell who they are, before they are close.',
     unknownAdvice: (armed: boolean) =>
       armed ? 'Wait until they come into the light.' : 'Whoever they are: call to arms (M).',
@@ -1265,7 +1265,10 @@ export const t = {
     ahead: 'On the road ahead',
     behind: 'From behind',
     /** With the first attack. */
-    look: (ahead: boolean) => `Hold ${ahead ? 'D' : 'A'} to see them come.`,
+    look: (ahead: boolean) => `Hold (${ahead ? 'D' : 'A'}) to see them come.`,
+    /** What of ours is made for them. */
+    counters: (building: string) => `${building}: made for them.`,
+    lacks: (building: string) => `${building}: would be made for them. We have none.`,
     here: 'They are here',
     aboard: (count: number) => `${f.number(count)} up here`,
     climbing: (count: number) => `${f.number(count)} climbing`,
@@ -1293,7 +1296,7 @@ export const t = {
     arms: 'To arms!',
     inArms: 'In arms',
     standDown: 'Stand down',
-    armsAbout: 'Builders and gatherers fight. Badly, but they fight.',
+    armsAbout: 'Everybody who can leave their work fights. Badly, but they fight.',
     standDownAbout: 'Everyone goes back to work.',
     /** At the spot of a blow that has hit nobody. */
     missed: 'Missed',
@@ -1426,7 +1429,6 @@ export const t = {
   stores: {
     title: 'Stores',
     space: 'Storage space',
-    short: 'Space',
     lasts: (ticks: number) => `Lasts the people for ${f.clock(ticks)}.`,
     spaceAbout: 'What does not fit stays by the road. Goods weigh on the beast.',
     amount: (amount: number, good: Good) => f.amount(amount, goods[good]),
@@ -1568,7 +1570,6 @@ export const t = {
     sure: 'Really?',
     /** Nothing comes back. */
     sureOfNothing: 'Really? For nothing',
-    running: 'All is well here',
   },
 
   /** On the button that makes something better of a building, and in its tip. */
@@ -1687,13 +1688,10 @@ export const t = {
   belt: {
     title: 'The way ahead',
     frostBehind: (time: string) => `Frost ${time} behind`,
-    /** Where every pixel counts. The tip says the rest. */
-    frost: (time: string) => `Frost ${time}`,
     frostTrend: ['It falls back.', 'It keeps its distance.', 'It gains on us.'],
     frostHere: 'The Frost is here',
     frostAbout: 'For so long we could stand still before it is here.',
     legs: (leg: number, legs: number) => `Stretch ${f.number(leg)} of ${f.number(legs)}`,
-    legsBriefly: (leg: number, legs: number) => `${f.number(leg)} of ${f.number(legs)}`,
     goal: (time: string) => `The Sunvale\n${time} at a steady pace`,
   },
 
@@ -1701,14 +1699,15 @@ export const t = {
     title: 'Which way?',
     arrives: (time: string) => `Fork in ${time}`,
     /** Only the hours that make a difference. The next stretch begins in them. */
-    hours: { evening: ', at dusk', night: ', at night' } as Partial<Record<DayPart, string>>,
+    hours: { evening: 'At dusk', night: 'At night' } as Partial<Record<DayPart, string>>,
     hoursAbout: 'The next stretch begins in the dark. Whoever attacks us there is only a torch, but rest gives more.',
     ahead: 'Fork ahead',
     name: 'Fork',
     /** The beast's. Its name may be too long for that. */
-    prefers: 'its choice',
-    steep: (percent: string) => `steep, tires ${percent} more`,
-    flat: 'flat',
+    prefers: 'Its choice',
+    takes: (time: string) => `${time} at a steady pace`,
+    steep: (percent: string) => `Steep, tires ${percent} more`,
+    flat: 'Flat',
     /** `grass`: permille of the best there is. */
     grass: (grass: number) => (grass < 500 ? 'Some grass' : 'Grass'),
     grassAbout: 'The beast grazes there by itself when it rests.',
@@ -1764,6 +1763,8 @@ export const t = {
     fits: 'It fits here.',
     /** `other`: who stands there already. */
     beside: (bond: Bond, other: House) => `Beside ${theHouse(other)}: ${bonds[bond].does}.`,
+    /** Whom a weapon is made for. */
+    stops: (foe: FoeKind) => `Made for ${foes[foe][1]}`,
     neighbours: 'Good neighbours',
     /** What its weight costs, compared with what the load costs already. */
     tires: (then: number, now: number) =>
@@ -2071,133 +2072,74 @@ export const t = {
     holding: 'Everyone is holding on.',
   },
 
+  /** The first time something happens. One short line: what to do about it. The guide has the rest. */
   hints: {
-    site: {
-      title: 'Something lies ahead',
-      text: 'Click the wooden token on the belt above, or the place itself. Gatherers climb down and fetch it.',
-    },
-    fork: {
-      title: 'The road forks',
-      text: 'Compare the two and click one. You can change your mind until the signpost.',
-    },
-    tilt: {
-      title: 'The load is uneven',
-      text: 'See the balance at the bottom. Build on the lighter side, or move something heavy.',
-    },
-    row: {
-      title: 'The back is short',
-      text: 'Build side by side. A gap of one column is too narrow for anything.',
-    },
+    site: { title: 'Something lies ahead', text: 'Click its token on the belt, and a crew fetches it.' },
+    fork: { title: 'The road forks', text: 'Click the way we take. Until the signpost you can still change it.' },
+    tilt: { title: 'The load is uneven', text: 'Build on the lighter side, or move something heavy.' },
+    row: { title: 'The back is short', text: 'Build wall to wall. Some neighbours even help each other.' },
     improve: {
       title: 'No room, but wood',
-      text: 'Click a Tent or a House and improve it. More beds on the same ground, and a name above the door.',
+      text: 'Click a Tent or a House and improve it: more beds on the same ground.',
     },
-    hands: {
-      title: 'Not enough hands',
-      text: 'Whoever has a job does not build, and a new house stands empty until somebody is sent there. The line on the left leads to it: click it, and send hands with +, or take them off elsewhere with −.',
-    },
-    lookout: {
-      title: 'Your lookout stands empty',
-      text: 'A scout up there sees places and forks much earlier. Click the lookout and send somebody.',
-    },
-    close: {
-      title: 'The Frost has caught up',
-      text: 'From now on every stop costs more than it gives. Walk at a steady pace (E), and rest again once it is minutes behind us.',
-    },
+    hands: { title: 'Not enough hands', text: 'Whoever has a post does not build. The sign on the left leads there.' },
+    lookout: { title: 'Your lookout stands empty', text: 'Click it and send somebody up. A scout sees much further.' },
+    close: { title: 'The Frost has caught up', text: 'Every rest costs more than it gives now. Walk on (E).' },
     laden: {
       title: 'The stores weigh as well',
-      text: 'A load like this wears the beast out, and stone is the heaviest of all. Build with it, or throw overboard what nobody needs (I).',
+      text: 'Stone most of all. Build with it, or throw some of it overboard (I).',
     },
-    worn: {
-      title: 'It cannot go on',
-      text: 'It lies there until some of its strength is back. Feed it (F) and scratch it (S), then it gets up sooner. Whoever rests in time never sees this.',
-    },
-    weak: {
-      title: 'Tired, it carries less',
-      text: 'The same load weighs more on a weak beast. Let it rest (Q) and feed it (F) before you build on.',
-    },
-    herbs: {
-      title: 'Somebody is wounded',
-      text: 'Herbs heal quickly, but only a keeper can use them. Build a Keepers’ Lodge and keep some.',
-    },
-    burn: {
-      title: 'Wood burns',
-      text: 'Set the road behind us on fire (L). The Frost shies back, and nobody comes through from behind.',
-    },
-    hunger: {
-      title: 'The beast is hungry',
-      text: 'Press F to feed it from the stores. It eats what the people eat. Where grass grows it grazes by itself while it rests.',
-    },
+    worn: { title: 'It cannot go on', text: 'Feed it (F) and scratch it (S). Then it gets up sooner.' },
+    weak: { title: 'Tired, it carries less', text: 'Let it rest (Q) and feed it (F) before you build on.' },
+    herbs: { title: 'Somebody is wounded', text: 'Keepers heal with herbs. For that they need a Keepers’ Lodge.' },
+    burn: { title: 'Wood burns', text: 'Set the road behind us on fire (L). The Frost shies back from it.' },
+    hunger: { title: 'The beast is hungry', text: 'Feed it (F). Where grass grows it grazes while it rests.' },
     ear: {
       title: 'The city is listening',
-      text: 'The ear below the belt tells how much it hears of us. Walk softly (W), or stand still (Q). Whoever wakes nobody is thanked at the border.',
+      text: 'The ear above tells how loud we are. Walk softly (W), or stand still (Q).',
     },
-    walker: {
-      title: 'A sleepwalker',
-      text: 'He means no harm. Softly (W), or stand still (Q) until he is past, and he goes back to bed. An axe or a pick beside him wakes him, too.',
-    },
+    walker: { title: 'A sleepwalker', text: 'Softly (W), or stand still (Q), and he goes back to bed.' },
     hush: {
       title: 'If they get up, do not fight',
-      text: 'They are blind. Stand still (Q) and hold on (X) together, and they lose us.',
+      text: 'They are blind. Stand still (Q) and hold on (X), and they lose us.',
     },
-    heat: {
-      title: 'The sun is on us',
-      text: 'The number below the belt tells how hot it is. Out here a rest is worth next to nothing. The dark strips on the belt are shade: rest there (Q), and nowhere else.',
-    },
+    heat: { title: 'The sun is on us', text: 'Rest (Q) only in the shade: the dark strips on the belt.' },
     shade: {
       title: 'Somebody lies in the shade',
-      text: 'Walk by (E), and they stay under their mounds. Hooves that run wake them, and so does whoever stands there for long. If they get up, walk on (E): the light turns them to dust.',
+      text: 'Walk by (E), and do not run. If they get up, lead them into the light.',
     },
-    dunes: {
-      title: 'Night in the dunes',
-      text: 'It is cool, and every step is light. But nothing keeps them in the shade now. Walk on (E): whoever walks leaves them behind. The morning sweeps them away.',
-    },
-    mirage: {
-      title: 'Not everything here is there',
-      text: 'What shimmers is only hot air, and whoever climbs down for it brings back sand. What does not shimmer is always real.',
-    },
-    wish: {
-      title: 'The beast wants something',
-      text: 'Grant it while it is shown at the top left. It remembers for a while.',
-    },
+    dunes: { title: 'Night in the dunes', text: 'Nothing keeps them in the shade now. Walk on (E) until it is light.' },
+    mirage: { title: 'Not everything here is there', text: 'What shimmers is only hot air.' },
+    wish: { title: 'The beast wants something', text: 'Grant it before its patience runs out. It will remember.' },
     night: {
       title: 'Night is coming',
-      text: 'Let the beast sleep while it is dark (Q), as long as the Frost is minutes behind. It gains more than by day, and a night without sleep makes every step harder. Whoever attacks us in the dark is only a torch.',
+      text: 'It sleeps best while it is dark (Q), as long as the Frost is minutes behind.',
     },
     storm: {
       title: 'A storm comes down the road',
-      text: 'Its gusts tear at High Decks, and at whoever hangs on a rope. The line on the left counts down to each: hold on (X) before it comes.',
+      text: 'Its gusts tear at High Decks. Hold on (X) before each of them.',
     },
-    fever: {
-      title: 'Somebody coughs',
-      text: 'It goes from one to the next. Click a Tent or a House and hang the yellow rag there: the sick move in, and nobody else catches it from them. Keepers with herbs help, too, the sooner the better.',
-    },
+    fever: { title: 'Somebody coughs', text: 'Click a Tent and hang the yellow rag there, before it goes around.' },
     caps: {
       title: 'Something grows on our roofs',
-      text: 'Free hands cut it as soon as it is ripe, and it is a meal. A click on a cap sends whoever is next to it. Forgotten, it bursts, and makes whoever stands there very happy.',
+      text: 'Ripe, it is a meal. Forgotten, it bursts. A click sends somebody to cut it.',
     },
     bloom: {
       title: 'Somebody is in bloom',
-      text: 'They want for nothing: no food, no sleep, and they work faster. They do not fight, though. At its edge the wood will call them. Then hold on (X), and do not stop.',
+      text: 'Happy and never tired. But at its edge the wood calls them: hold on (X) then.',
     },
     deep: {
       title: 'A deep lies ahead',
-      text: 'It weighs us: what is above its mark the waves take from everything that stands low. Throw something overboard (I), wait for the ebb (Q), or keep your goods on a high deck. In there hold on (X), and do not stop.',
+      text: 'The waves take what is too heavy. Throw something overboard (I), or wait (Q).',
     },
-    heron: {
-      title: 'Robbers on stilts',
-      text: 'Their hooks reach whatever stands highest. No spear gets at them, but a stomp (C) makes a wave that breaks their stilts, and they do not follow us into a deep.',
-    },
-    behind: {
-      title: 'Somebody cannot keep up',
-      text: 'Whoever is on the ground has to catch up with the beast. Slow down (W) or stop (Q) and everyone will make it.',
-    },
+    heron: { title: 'Robbers on stilts', text: 'No spear reaches them. A stomp (C) breaks their stilts.' },
+    behind: { title: 'Somebody cannot keep up', text: 'Slow down (W) or stop (Q), and everyone will make it.' },
   },
   understood: 'Got it',
 
-  /** The first steps, told by somebody who has seen a few journeys: what to do, and why. */
+  /** The first steps, told by somebody who has seen a few journeys. One thing at a time, and one line about it. */
   steps: {
-    count: (at: number, of: number) => `First steps, ${f.number(at)} of ${f.number(of)}. Everything else: F1`,
+    count: (at: number, of: number) => `First steps, ${f.number(at)} of ${f.number(of)}`,
     skip: 'I know the way',
     skipAbout: 'No more first steps. The settings bring them back.',
     /** Once it has been done. */
@@ -2210,61 +2152,52 @@ export const t = {
       people: 'They have seen our rope.',
       watch: 'Whoever comes now is expected.',
     },
-    gather: [
-      'Something for tonight',
-      'What we eat and what we build with lies by the road. Click the token up on the belt, and a crew climbs down to it.',
-    ],
-    rest: [
-      'They are down there now',
-      'They have to be back before we are out of reach. The Frost is still minutes behind us, so let the beast rest (Q) until they have what they came for.',
-    ],
-    on: [
-      'Not a moment longer',
-      'While we rest, the Frost walks. At a steady pace (E) we leave it behind again. Rest while it is minutes away, and never once it is close.',
-    ],
+    gather: ['Something for tonight', 'Click the token up on the belt, and a crew climbs down to it.'],
+    rest: ['They are down there now', 'Let the beast rest (Q) until they are back. The Frost is still far behind.'],
+    on: ['Not a moment longer', 'While we rest, the Frost walks. On with us, at a steady pace (E).'],
     tent: (homeless: number, { building, placing }: { building: boolean; placing: boolean }) => [
       homeless > 0
         ? `${homeless === 1 ? 'One of us has' : `${capital(f.words(homeless))} of us have`} no bed`
         : 'A bed for whoever joins us',
       placing
-        ? 'Move the mouse along the back. The beam below shows what the weight does, and the lighter side is the better one. Click, and they begin.'
+        ? 'Click a place on the back. The beam below shows the balance.'
         : building
           ? 'Take the Tent. The number on it is the wood it costs.'
-          : 'Whoever sleeps badly walks away one day. Open the buildings (B) and take a Tent.',
+          : 'Open the buildings (B) and take a Tent.',
     ],
     beast: (beast: string) => [
       `${beast} carries all of this`,
-      'Scratch it (S) now and then, and feed it (F) before it is hungry. An angry beast shakes itself, and us with it.',
+      'Scratch it (S) now and then, and feed it (F) before it is hungry.',
     ],
     people: (room: boolean, { building, placing }: { building: boolean; placing: boolean }) => [
       'Somebody waits by the road',
       room
-        ? 'There is a bed for them. Click them up on the belt, and they climb up to us. Every hand gathers, builds or keeps watch.'
+        ? 'Click them up on the belt, and they climb up to us.'
         : placing
-          ? 'Right beside another one is best: the back is short, and a gap is lost. Keep an eye on the beam.'
+          ? 'Right beside another one is best: the back is short.'
           : building
             ? 'Another Tent, and they have a bed.'
-            : 'Nobody comes along who has no bed with us. Open the buildings (B): one more Tent.',
+            : 'They need a bed first. Open the buildings (B): one more Tent.',
     ],
     /** Instead of the building they speak of, once the back is full. */
     deck: ({ building, placing }: { building: boolean; placing: boolean }) =>
       placing
         ? 'It stands over what is there already. On top of it there is room again.'
         : building
-          ? 'There is no room left for it down here. A High Deck carries a second floor: take that first.'
-          : 'There is no room left for it on the back. Open the buildings (B): a High Deck carries a second floor.',
+          ? 'There is no room left down here. Take a High Deck first: a second floor.'
+          : 'There is no room left. Open the buildings (B): a High Deck is a second floor.',
     watch: ({ building, placing }: { building: boolean; placing: boolean }) => [
       'From here on they come for what we have',
       placing
         ? 'This one weighs something, too. Keep an eye on the beam.'
         : building
-          ? 'A Guardhouse stands up to whoever climbs. An Archers’ Nest shoots at them before that.'
-          : 'So far nobody has minded us. Open the buildings (B): what keeps others off has a page of its own.',
+          ? 'A Guardhouse meets whoever climbs up. An Archers’ Nest shoots at them before that.'
+          : 'Open the buildings (B). What keeps others off has a page of its own.',
     ],
     /** `left`: stretches, this one included. */
     end: (left: number) => [
       'The rest the road will teach you',
-      `${capital(f.words(left))} ${left === 1 ? 'stretch' : 'stretches'} to the Sunvale, and the Frost never sleeps. Space stops the time: look around then, and build. The short guide knows everything else (F1).`,
+      `${capital(f.words(left))} ${left === 1 ? 'stretch' : 'stretches'} to the Sunvale. Space stops the time, and the guide knows everything else (F1).`,
     ],
   },
 
@@ -2282,9 +2215,17 @@ export const t = {
   hornRelieves: 'It is the old sign: somebody else has the watch.',
   nobodyDown: 'Nobody is on the ground.',
 
+  /** All that has been told, for whoever has missed a line of it. */
+  log: {
+    title: 'What has happened',
+    about: 'Everything that has been told, the latest first.',
+    nothing: 'Nothing yet.',
+  },
+
   common: {
     close: 'Close',
     messages: 'Messages',
+    worries: 'Worries',
     bringUp: 'Click to look at it',
     space: 'Space',
   },
@@ -2430,7 +2371,7 @@ export const t = {
       ],
       building: [
         'Building',
-        'The back is short: build side by side, then on High Decks above. Whoever has no post is a builder. Some of what stands can be improved once, and then it bears a name. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
+        'The back is short: build side by side, then on High Decks above. Some buildings help whoever stands beside them: such places are green. Whoever has no post is a builder. Some of what stands can be improved once, and then it bears a name. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
       ],
       lands: [
         'The lands',
@@ -2485,7 +2426,7 @@ export const t = {
       arms: 'To arms!',
       burn: 'Burn the road',
       build: 'Build',
-      lists: 'Stores, people',
+      lists: 'Stores, people, log',
       walk: 'Buildings one by one',
       back: 'Back or menu',
       guide: 'This guide',
@@ -2581,6 +2522,13 @@ export const t = {
     returned: (name: string) => `“I came in spring,” says ${name} at the gate. “There was nobody here.”`,
     help: ({ cause, record }: Outcome): string =>
       cause === 'nobody_left' ? helpForPeople(record.book) : cause ? help[cause] : '',
+    /** The road once more, for whoever has lost. */
+    road: {
+      came: (percent: string) => `We came ${percent} of the way`,
+      missing: (time: string) => `${time} from the Sunvale.`,
+      best: (percent: string) => `The farthest so far: ${percent} of the way`,
+      record: 'Farther than ever before.',
+    },
     leaves: (count: number) => `${f.number(count)} of 3 leaves`,
     nextLeaf: (points: number) => `${f.number(points)} points short of the next leaf.`,
     score: (score: number) => `${f.number(score)} points`,

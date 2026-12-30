@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'node:url';
-import { button, expect, fixture, setOut, test } from './player.ts';
+import { button, expect, fixture, setOut, sign, test } from './player.ts';
 import { addFile, load, playFile } from '../support/game.ts';
 
 test('save, come back after a reload and load', async ({ page }) => {
   await setOut(page, 'Thistle');
   await page.keyboard.press('3');
-  await expect(page.getByText(/0:0[5-9] on the way/)).toBeVisible();
+  await expect(page.getByLabel(/0:0[5-9] on the way/)).toBeVisible();
 
   await page.keyboard.press('Escape');
   await button(page, 'Save / Load').click();
@@ -14,17 +14,17 @@ test('save, come back after a reload and load', async ({ page }) => {
   await expect(page.getByText('Saved: At the start')).toBeVisible();
   await page.keyboard.press('Escape');
   await button(page, 'Keep playing').click();
-  await expect(page.getByText(/0:[12]\d on the way/)).toBeVisible();
+  await expect(page.getByLabel(/0:[12]\d on the way/)).toBeVisible();
 
   await page.reload();
   await button(page, 'Continue').click();
   await expect(page.getByRole('region', { name: 'Thistle' })).toBeVisible();
-  await expect(page.getByText(/0:[12]\d on the way/)).toBeVisible();
+  await expect(page.getByLabel(/0:[12]\d on the way/)).toBeVisible();
 
   await page.keyboard.press('Escape');
   await button(page, 'Save / Load').click();
   await load(page, 'At the start');
-  await expect(page.getByText(/0:0\d on the way/)).toBeVisible();
+  await expect(page.getByLabel(/0:0\d on the way/)).toBeVisible();
 
   // What was reached before is still there, below it the start of the stretch.
   await page.keyboard.press('Escape');
@@ -36,18 +36,18 @@ test('save, come back after a reload and load', async ({ page }) => {
 
 test('the row of the journey being played loads what it says, and everything stays in the list', async ({ page }) => {
   await setOut(page, 'Thistle');
-  await expect(page.getByText(/0:0[2-9] on the way/)).toBeVisible();
+  await expect(page.getByLabel(/0:0[2-9] on the way/)).toBeVisible();
   // One of the moments at which the game saves by itself.
   await page.evaluate(() => dispatchEvent(new Event('pagehide')));
   await page.keyboard.press('3');
-  await expect(page.getByText(/0:[2-5]\d on the way/)).toBeVisible();
+  await expect(page.getByLabel(/0:[2-5]\d on the way/)).toBeVisible();
 
   const clocks = () => page.getByRole('listitem').filter({ hasText: /Stretch 1, 6 people/ });
   await page.keyboard.press('Escape');
   await button(page, 'Save / Load').click();
   await expect(clocks()).toHaveText(/0:0\d/);
   await load(page, 'Stretch 1, 6 people');
-  await expect(page.getByText(/0:0\d on the way/)).toBeVisible();
+  await expect(page.getByLabel(/0:0\d on the way/)).toBeVisible();
 
   await page.keyboard.press('Escape');
   await button(page, 'Save / Load').click();
@@ -94,11 +94,12 @@ test('an automatic save that fails is told, during the journey and after it', as
       document.documentElement.dataset.full = value;
       dispatchEvent(new Event('pagehide'));
     }, full);
-  const warning = page.getByText('The browser has no room left. Delete an old save.');
+  const words = 'The browser has no room left. Delete an old save.';
+  const warning = sign(page, words);
 
   await setOut(page, 'Mossback');
   // Only a journey that has gone on is saved again.
-  await expect(page.getByText(/0:0[1-9] on the way/)).toBeVisible();
+  await expect(page.getByLabel(/0:0[1-9] on the way/)).toBeVisible();
   await expect(warning).toBeHidden();
   await hide('full');
   await expect(warning).toBeVisible();
@@ -111,5 +112,5 @@ test('an automatic save that fails is told, during the journey and after it', as
   await page.keyboard.press('Escape');
   await button(page, 'Title screen').click();
   await expect(button(page, 'New journey')).toBeVisible();
-  await expect(warning).toBeVisible();
+  await expect(page.getByText(words)).toBeVisible();
 });

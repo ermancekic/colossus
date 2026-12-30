@@ -1,6 +1,6 @@
 import { changed, read } from '../support/states.ts';
 import { playFile } from '../support/game.ts';
-import { button, expect, message, test } from './player.ts';
+import { button, expect, message, sign, test } from './player.ts';
 
 /** The full town, in which the first three have the fever. */
 function fevered(): { name: string; mimeType: string; buffer: Buffer } {
@@ -20,10 +20,10 @@ test('one click on the worry leads to the house, and one more hangs the yellow r
   await playFile(page, fevered());
   await page.keyboard.press('Space');
   await expect(page.locator('.stores-card .people')).toContainText('3');
-  const worry = button(page, /^Fever: 3 sick/);
-  await expect(page.getByText(/ang the yellow rag on /)).toBeVisible();
+  const worry = sign(page, /^Fever: 3 sick.*ang the yellow rag on /);
+  await expect(worry).toBeVisible();
   await worry.click();
-  const hang = button(page, 'Hang the yellow rag');
+  const hang = button(page, /^Hang the yellow rag/);
   await expect(hang).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('complementary')).toContainText(/of the sick move in/);
   await hang.click();

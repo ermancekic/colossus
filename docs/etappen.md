@@ -15,7 +15,13 @@ What is built, what is still to come and where it plugs into the code. How work 
 
 ## Feedback from the owner
 
-None yet.
+**30 December 2026**, after playing. All of it is done:
+
+| What they said | What came of it |
+| --- | --- |
+| The interface is a “text information overload”, you do not know where to look | one thing speaks at a time, always in the same place below the belt, and everything else is a sign ([oberflaeche.md](oberflaeche.md), “One voice”) |
+| Why should I build a Storehouse? Does every building have the same worth, are some always skipped? | they were: the bots’ best town was three Tents, a garden and a Guardhouse. Now none is ballast, and where a building stands matters ([simulation.md](simulation.md), “What is a building worth?” and “Good neighbours”) |
+| Use the [catalogue of game mechanics](https://github.com/luisMDev/game-mechanics-skill) where it makes sense, but do not force any of it | three of its twenty: Synergy (good neighbours), Hard Counters (the cards say what is made for whom), So Close (the end of a lost journey shows how little was missing). Risk and reward, a closing space, telegraphed danger, instant retry, tension and release were there already |
 
 ## What is there already
 
