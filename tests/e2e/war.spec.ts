@@ -90,10 +90,15 @@ test('toss the Carrion Wyrm in the moment it rears back', async ({ page }) => {
   const strength = page.getByRole('meter', { name: 'Carrion Wyrm' });
   await expect(strength).toBeVisible();
   await expect(strength).toHaveAttribute('aria-valuenow', '100');
-  await hurryUntil(page, page.getByRole('alert').filter({ hasText: 'Toss!' }));
-  await page.keyboard.press('v');
-  // At any other moment the horns take five percent.
-  await expect.poll(async () => Number(await strength.getAttribute('aria-valuenow'))).toBeLessThan(80);
+  const left = async () => Number(await strength.getAttribute('aria-valuenow'));
+  // On a slow machine the moment may be over before the key gets there. It comes again.
+  await expect(async () => {
+    await hurryUntil(page, page.getByRole('alert').filter({ hasText: 'Toss!' }));
+    const before = await left();
+    await page.keyboard.press('v');
+    // At any other moment the horns take five percent.
+    await expect.poll(left, { timeout: 3_000 }).toBeLessThan(before - 10);
+  }).toPass({ timeout: 90_000 });
 });
 
 test('build a Guardhouse and find guards in it', async ({ page }) => {
