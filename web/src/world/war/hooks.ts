@@ -1,6 +1,6 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { foes } from '../../assets/manifest';
-import { approach } from '../life/rows';
+import { approach } from '../math';
 import type { Moment, Scene } from '../scene';
 import { put, Turned } from './turned';
 

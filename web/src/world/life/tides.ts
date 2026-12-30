@@ -4,10 +4,10 @@ import { city, fx, tide } from '../../assets/manifest';
 import { Head, MARKSLOT_STRIDE, MarkSlot } from '../../generated/layout';
 import { MARK_KIND } from '../../generated/types';
 import { tints } from '../land/dusk';
-import { lerp } from '../math';
+import { approach, clamp, lerp } from '../math';
 import type { Moment, Scene } from '../scene';
 import { clipOf, frameAt, type Clip } from './clips';
-import { approach, clamp, scatter } from './rows';
+import { scatter } from './rows';
 import type { Town } from './town';
 
 const DEEP = MARK_KIND.indexOf('deep');

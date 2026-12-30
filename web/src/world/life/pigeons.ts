@@ -1,7 +1,6 @@
 import { Sprite, type Container } from 'pixi.js';
-import { hash } from '../math';
+import { approach, hash } from '../math';
 import { frameAt, type Clip } from './clips';
-import { approach } from './rows';
 
 const FLIGHT_MS = 2300;
 /** The first takes off at so many permille of noise, the last at the second. */

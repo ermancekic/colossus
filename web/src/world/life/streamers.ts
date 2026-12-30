@@ -1,9 +1,8 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { mixColor } from '../math';
+import { approach, mixColor } from '../math';
 import type { Moment, Scene } from '../scene';
 import type { Building } from './building';
 import type { PicturePoint } from './building-points';
-import { approach } from './rows';
 import type { Town } from './town';
 
 /** Links of a ribbon, and pixels from one to the next. */

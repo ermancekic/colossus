@@ -1,5 +1,5 @@
 import { PLACE, type Place } from '../../generated/types';
-import { mix } from '../life/rows';
+import { lerp } from '../math';
 import type { Town } from '../life/town';
 import type { Moment, Scene } from '../scene';
 
@@ -34,8 +34,8 @@ export class Places {
     if (before >= 0) {
       const from = this.#from;
       this.#read(previous, before, slots, beastX, from);
-      out.x = mix(from.x, out.x, alpha);
-      out.y = mix(from.y, out.y, alpha);
+      out.x = lerp(from.x, out.x, alpha);
+      out.y = lerp(from.y, out.y, alpha);
     }
     return place;
   }
@@ -52,7 +52,7 @@ export class Places {
         out.y = this.#town.floor(x);
         break;
       case 'ladder':
-        out.y = mix(back.surface(x), this.#town.floor(x), height);
+        out.y = lerp(back.surface(x), this.#town.floor(x), height);
         break;
       case 'rope':
         out.y = back.surface(x) * height;

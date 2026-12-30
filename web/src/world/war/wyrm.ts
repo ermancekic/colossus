@@ -4,7 +4,8 @@ import { FoeSlot } from '../../generated/layout';
 import { FOE_ACT, type FoeAct } from '../../generated/types';
 import type { SoundName } from '../../sound';
 import { clipOf, frameAt, indexAt, type Clip } from '../life/clips';
-import { approach, between, clamp, mix } from '../life/rows';
+import { approach, clamp, lerp } from '../math';
+import { between } from '../life/rows';
 import type { Blood } from '../red/blood';
 import { Spring } from '../beast/spring';
 import type { Moment, Scene } from '../scene';
@@ -162,7 +163,7 @@ export class Wyrm {
   show({ frame, clock, beastX }: Moment, step: number, row: number, before: number): void {
     const { current, previous, alpha } = frame;
     const to = current[row + FoeSlot.X]!;
-    this.#x = (before < 0 ? to : mix(previous[before + FoeSlot.X]!, to, alpha)) / 1000;
+    this.#x = (before < 0 ? to : lerp(previous[before + FoeSlot.X]!, to, alpha)) / 1000;
     const x = this.#x - beastX;
     const act = FOE_ACT[current[row + FoeSlot.Act]!]!;
     const age = (current[row + FoeSlot.Age]! + alpha) * TICK_MS;

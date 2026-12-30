@@ -4,7 +4,7 @@ import type { Scene } from '../scene';
 import { bubbleAround } from './bubble';
 import { LACKS, type Building } from './building';
 import { iconOf } from './clips';
-import { approach } from './rows';
+import { approach } from '../math';
 import type { Town } from './town';
 
 /** A post may be empty for so long before it shows: people change places all the time. */

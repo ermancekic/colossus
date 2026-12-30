@@ -2,7 +2,7 @@ import { Container, Sprite } from 'pixi.js';
 import { city } from '../../assets/manifest';
 import type { Moment, Scene } from '../scene';
 import { ROPE_DOWN } from './building';
-import { approach } from './rows';
+import { approach } from '../math';
 import type { Town } from './town';
 
 const TILE = city.rope.h;

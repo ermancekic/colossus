@@ -16,14 +16,6 @@ export function findRow(
   return -1;
 }
 
-export const mix = (from: number, to: number, part: number): number => from + (to - from) * part;
-
-export const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
-
-/** Moves `value` towards `goal` by at most `step`. */
-export const approach = (value: number, goal: number, step: number): number =>
-  value < goal ? Math.min(goal, value + step) : Math.max(goal, value - step);
-
 /** Evenly spread value in 0..1 that always belongs to the same number. */
 export function scatter(n: number, salt = 0): number {
   const x = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;

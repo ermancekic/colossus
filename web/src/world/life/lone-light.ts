@@ -2,11 +2,11 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { fx } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import { BIOME, LONE_LIGHT, type LoneLight as Kind } from '../../generated/types';
-import { lerp, smoothstep, TAU } from '../math';
+import { approach, lerp, smoothstep, TAU } from '../math';
 import type { Moment, Scene } from '../scene';
 import { Glow } from '../war/glow';
 import { clipOf, frameAt, type Clip } from './clips';
-import { approach, scatter } from './rows';
+import { scatter } from './rows';
 import { pictureOf } from './sites';
 
 /** Units before us at which it is plain what it is, LIGHT_TELLS in the simulation, and before that it slowly shows. */

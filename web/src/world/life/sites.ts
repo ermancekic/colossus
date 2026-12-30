@@ -9,7 +9,7 @@ import { clipOf, frameAt, type Clip } from './clips';
 import { put } from '../war/turned';
 import { CRUMB_OF_SITE, type Effects } from './effects';
 import { Mirage } from './mirage';
-import { approach, clamp } from './rows';
+import { approach, clamp } from '../math';
 
 const MARKED = 1;
 const BUSY = 4;

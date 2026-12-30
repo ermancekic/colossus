@@ -4,7 +4,8 @@ import type { BuildingKind } from '../../generated/types';
 import type { TextureStore } from '../scene';
 import { BOARDS, POLES, type PicturePoint } from './building-points';
 import { clipOf, type Clip } from './clips';
-import { mix, scatter } from './rows';
+import { lerp } from '../math';
+import { scatter } from './rows';
 import { Silhouette } from './silhouette';
 
 /** Bits of `BuildingSlot.Flags`. */
@@ -175,7 +176,9 @@ export class Building {
    */
   lean(shift: number, step: number, swell = 0): void {
     const crooked =
-      this.#stands && this.condition < LIGHT_WEAR ? mix(4, 1, this.condition / LIGHT_WEAR) * (this.id % 2 ? 1 : -1) : 0;
+      this.#stands && this.condition < LIGHT_WEAR
+        ? lerp(4, 1, this.condition / LIGHT_WEAR) * (this.id % 2 ? 1 : -1)
+        : 0;
     this.#body.skew.x = -Math.round(shift + crooked) / this.height;
     this.#spring = Math.max(0, this.#spring - step);
     const part = this.#spring / SPRING_MS;

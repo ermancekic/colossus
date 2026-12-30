@@ -8,6 +8,7 @@ on:
       [
         'web/**',
         'crates/**',
+        'desktop/**',
         'tests/**',
         'scripts/**',
         '*.json',

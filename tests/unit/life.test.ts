@@ -3,7 +3,8 @@ import type { Spot } from '../../web/src/generated/types';
 import { frameAt, type Clip } from '../../web/src/world/life/clips';
 import { freeColumns, nearest, snug, wasted } from '../../web/src/world/life/plots';
 import { Flame, Pulse } from '../../web/src/world/life/pulse';
-import { approach, findRow, scatter } from '../../web/src/world/life/rows';
+import { approach } from '../../web/src/world/math';
+import { findRow, scatter } from '../../web/src/world/life/rows';
 
 test('finds rows by id, wherever they moved', () => {
   const buffer = new Int32Array([0, 0, 7, 70, 8, 80, 9, 90]);

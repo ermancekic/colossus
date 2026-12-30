@@ -1,7 +1,7 @@
 import { Container, Sprite } from 'pixi.js';
 import { BEAST_JOINTS, foes as art } from '../../assets/manifest';
 import { CHAINSLOT_STRIDE, ChainSlot } from '../../generated/layout';
-import { clamp } from '../life/rows';
+import { clamp } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene } from '../scene';
 import type { Bursts } from './bursts';

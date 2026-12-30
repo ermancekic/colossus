@@ -4,7 +4,7 @@ import { FOESLOT_STRIDE, FoeSlot, Head } from '../../generated/layout';
 import type { FrameView } from '../../sim/contract';
 import { tints } from '../land/dusk';
 import type { Moment, Scene } from '../scene';
-import { approach } from './rows';
+import { approach } from '../math';
 
 interface Place {
   readonly x: number;

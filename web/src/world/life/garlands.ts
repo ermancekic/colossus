@@ -3,7 +3,8 @@ import { city, red } from '../../assets/manifest';
 import type { Scene } from '../scene';
 import type { Building } from './building';
 import { HOOKS, type PicturePoint } from './building-points';
-import { mix, scatter } from './rows';
+import { lerp } from '../math';
+import { scatter } from './rows';
 import type { Town } from './town';
 
 const LENGTH = city.bunting.w;
@@ -87,7 +88,7 @@ export class Garlands {
 
 /** The place at `part` of the way along a string. */
 export function along({ sprite, from, fromHook, to, toHook }: Garland, part: number): { x: number; y: number } {
-  const y = mix(from.y(fromHook), to.y(toHook), part) + SAGS * 4 * part * (1 - part);
+  const y = lerp(from.y(fromHook), to.y(toHook), part) + SAGS * 4 * part * (1 - part);
   return { x: Math.round(sprite.x + part * LENGTH * sprite.scale.x), y: Math.round(y) + 1 };
 }
 

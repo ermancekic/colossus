@@ -1,6 +1,7 @@
 import { Container, Sprite } from 'pixi.js';
 import { red } from '../../assets/manifest';
-import { approach, scatter } from '../life/rows';
+import { approach } from '../math';
+import { scatter } from '../life/rows';
 import type { Town } from '../life/town';
 import type { Scene } from '../scene';
 

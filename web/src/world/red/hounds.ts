@@ -4,7 +4,8 @@ import { BODYSLOT_STRIDE, BodySlot, FOESLOT_STRIDE, FoeSlot, Head } from '../../
 import { FOE_ACT, FOE_KIND } from '../../generated/types';
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
-import { findRow, mix, scatter } from '../life/rows';
+import { lerp } from '../math';
+import { findRow, scatter } from '../life/rows';
 import type { Moment, Scene } from '../scene';
 import type { Blood } from './blood';
 
@@ -68,7 +69,7 @@ export class Hounds {
       const id = current[row]!;
       const before = findRow(previous, previous[Head.FoesAt]!, previous[Head.FoesLen]!, FOESLOT_STRIDE, id, i);
       const to = current[row + FoeSlot.X]!;
-      const x = before < 0 ? to : mix(previous[before + FoeSlot.X]!, to, alpha);
+      const x = before < 0 ? to : lerp(previous[before + FoeSlot.X]!, to, alpha);
       const state = FOE_ACT[current[row + FoeSlot.Act]!] as HoundState;
       this.#show(moment, id, x / 1000, state, current[row + FoeSlot.Age]!, current[row + FoeSlot.Dir]!);
       count++;

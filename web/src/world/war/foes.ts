@@ -5,11 +5,11 @@ import { FOE_ACT, FOE_KIND, type FoeAct, type FoeKind, type Place } from '../../
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
 import type { Noises } from '../life/noises';
-import { approach, mix, scatter } from '../life/rows';
+import { scatter } from '../life/rows';
 import { atDoor } from '../life/street';
 import type { Town } from '../life/town';
 import type { SoundName } from '../../sound';
-import { mixColor, smoothstep } from '../math';
+import { approach, lerp, mixColor, smoothstep } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene, TextureStore } from '../scene';
 import type { Bursts } from './bursts';
@@ -649,7 +649,7 @@ export class Foes {
     if (view.act === 'frozen' && !this.#scene.calm) x += Math.sin(clock * 0.09 + view.id) > 0 ? 0.5 : 0;
     let { y } = view;
     if (tumbles) y -= 8;
-    if (place === 'ground') y += mix(view.lane, SILL, view.inside) - this.#shock.lift(view.x);
+    if (place === 'ground') y += lerp(view.lane, SILL, view.inside) - this.#shock.lift(view.x);
     const inTown = place !== 'ground' && place !== 'air';
     if (inTown) root.position.set(Math.round(x), Math.round(y) + (place === 'rope' ? 0 : view.lane >> 1));
     else root.position.set(Math.round(x * zoom) / zoom, Math.round(y * zoom) / zoom);

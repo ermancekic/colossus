@@ -2,7 +2,7 @@ import { Container, Sprite, type Texture } from 'pixi.js';
 import { city } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot, WaysideSlot } from '../../generated/layout';
 import { ENCOUNTER, WAYSIDE_STATE, type Place } from '../../generated/types';
-import { lerp, mixColor } from '../math';
+import { approach, lerp, mixColor } from '../math';
 import type { Moment, Point, Scene } from '../scene';
 import type { Building } from './building';
 import { LAMP_HOOKS, LANTERNS, LIGHTS, type PicturePoint } from './building-points';
@@ -10,7 +10,7 @@ import type { Effects } from './effects';
 import { along, type Garlands } from './garlands';
 import type { People, Person } from './people';
 import { Flame } from './pulse';
-import { approach, scatter } from './rows';
+import { scatter } from './rows';
 import type { Town } from './town';
 
 const FLAME = 0xffc46a;

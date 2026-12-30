@@ -6,7 +6,7 @@ import type { GameSession } from '../../sim/contract';
 import type { Moment, Scene } from '../scene';
 import { freeColumns, nearest, snug, wasted } from './plots';
 import { Reach } from './reach';
-import { approach, clamp } from './rows';
+import { approach, clamp } from '../math';
 import type { Town } from './town';
 
 /** Units beyond the back where the mouse still counts as being over it. */

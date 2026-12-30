@@ -5,7 +5,7 @@ import { BEAST_MOTION, WISH, type Command, type Wish } from '../../generated/typ
 import type { Moment, Scene } from '../scene';
 import { iconOf } from './clips';
 import type { Effects } from './effects';
-import { approach } from './rows';
+import { approach } from '../math';
 
 const BRISTLING = BEAST_MOTION.indexOf('bristling');
 const DEAD = BEAST_MOTION.indexOf('dead');

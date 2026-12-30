@@ -2,7 +2,7 @@ import { Container, Sprite, type Texture } from 'pixi.js';
 import { foes } from '../../assets/manifest';
 import { GOOD, type Good } from '../../generated/types';
 import type { Arrivals } from '../life/arrivals';
-import { clamp } from '../life/rows';
+import { clamp } from '../math';
 import type { Scene } from '../scene';
 
 /** It lies there for a moment, then somebody pulls it up on a rope. */

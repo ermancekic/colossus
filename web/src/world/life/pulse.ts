@@ -1,4 +1,4 @@
-import { approach } from './rows';
+import { approach } from '../math';
 
 /** What happens once in a while. While the game is paused no time passes, and nothing of it happens again and again. */
 

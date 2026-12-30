@@ -1,7 +1,7 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 import { foes, fx } from '../../assets/manifest';
 import type { Scene } from '../scene';
-import { clamp } from './rows';
+import { clamp } from '../math';
 
 /** From the middle of the back to where it ends for a peg. */
 const BACK = 164;

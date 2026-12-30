@@ -10,7 +10,7 @@ import { FOE_KIND, PLACE } from '../../generated/types';
 import type { FrameView } from '../../sim/contract';
 import { tints } from '../land/dusk';
 import { gateBefore } from '../land/valley';
-import { clamp, hash } from '../math';
+import { approach, clamp, hash } from '../math';
 import type { Moment, Scene } from '../scene';
 import { Glow } from '../war/glow';
 import { Views } from '../war/views';
@@ -19,7 +19,7 @@ import { clipOf, frameAt, type Clip } from './clips';
 import { COATS, Coats } from './coats';
 import { Particles, type ParticleKind } from './particles';
 import { Pigeon } from './pigeons';
-import { approach, between } from './rows';
+import { between } from './rows';
 
 interface HouseArt {
   readonly art: SpriteSpec;

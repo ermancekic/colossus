@@ -14,8 +14,8 @@ import {
 import { clipOf, frameAt, type Clip } from '../life/clips';
 import type { Effects } from '../life/effects';
 import type { Noises } from '../life/noises';
-import { approach, between, mix, scatter } from '../life/rows';
-import { clamp } from '../math';
+import { between, scatter } from '../life/rows';
+import { approach, clamp, lerp } from '../math';
 import type { Blood } from '../red/blood';
 import type { Moment, Scene, TextureStore } from '../scene';
 import { Bent, type Piece } from './bent';
@@ -603,7 +603,7 @@ export class Wayside {
     const row = current[Head.CompanionsAt]!;
     const to = current[row + CompanionSlot.X]!;
     const from = previous[Head.CompanionsLen]! > 0 ? previous[previous[Head.CompanionsAt]! + CompanionSlot.X]! : to;
-    const x = mix(from, to, alpha) / 1000;
+    const x = lerp(from, to, alpha) / 1000;
     const act = COMPANION_ACT[current[row + CompanionSlot.Act]!]!;
     this.#calf.pose(act, x, clock);
     sprite.position.set(this.#scene.groundX(x), Math.round(-this.#shock.lift(x - beastX) * 0.5));
@@ -713,7 +713,7 @@ export class Wayside {
 function placeOf({ frame: { current, previous, alpha } }: Moment): number {
   const to = current[current[Head.WaysideAt]! + WaysideSlot.X]!;
   const from = previous[Head.WaysideLen]! > 0 ? previous[previous[Head.WaysideAt]! + WaysideSlot.X]! : to;
-  return (Math.abs(to - from) > 1000 * JUMPS ? to : mix(from, to, alpha)) / 1000;
+  return (Math.abs(to - from) > 1000 * JUMPS ? to : lerp(from, to, alpha)) / 1000;
 }
 
 /** The animations of a picture, each cut only once. One without the tag stands still. */

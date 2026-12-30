@@ -1,7 +1,7 @@
 import type { Texture } from 'pixi.js';
 import { DITHER } from '../land/paint';
 import { BLOTCHES, pixelMesh, writeFrame, type PixelMesh } from '../pixels';
-import { approach } from './rows';
+import { approach } from '../math';
 
 /** Milliseconds it takes to come apart. */
 const FADES_MS = 1700;

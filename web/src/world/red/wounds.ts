@@ -2,7 +2,8 @@ import { Container, Sprite } from 'pixi.js';
 import { red } from '../../assets/manifest';
 import { Head } from '../../generated/layout';
 import { clipOf, frameAt, type Clip } from '../life/clips';
-import { approach, between } from '../life/rows';
+import { approach } from '../math';
+import { between } from '../life/rows';
 import type { Moment, Scene } from '../scene';
 import type { Blood } from './blood';
 

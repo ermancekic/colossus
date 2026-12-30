@@ -2,11 +2,11 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { fx, peopleExtras, type PERSON_TAGS, type SpriteSpec, type WOE_TAGS } from '../../assets/manifest';
 import { Head, RESIDENTSLOT_STRIDE, ResidentSlot } from '../../generated/layout';
 import { DOING, GOOD, PLACE, THOUGHT, type Doing, type Place, type Thought } from '../../generated/types';
-import { clamp, mixColor } from '../math';
+import { approach, clamp, lerp, mixColor } from '../math';
 import type { Moment, Scene } from '../scene';
 import { outfitOf, zealotOf } from '../war/woe';
 import { clipOf, frameAt, type Clip } from './clips';
-import { approach, findRow, mix, scatter } from './rows';
+import { findRow, scatter } from './rows';
 import { scarved } from './scarves';
 import type { Ropes } from './ropes';
 import type { Town } from './town';
@@ -354,8 +354,8 @@ export class People {
       if (before >= 0 && PLACE[previous[before + ResidentSlot.Place]!] !== 'inside') {
         const from = this.#from;
         this.#locate(moment, previous, before, from);
-        to.x = mix(from.x, to.x, alpha);
-        to.y = mix(from.y, to.y, alpha);
+        to.x = lerp(from.x, to.x, alpha);
+        to.y = lerp(from.y, to.y, alpha);
       }
       this.#move(view, place, to, moment, step);
     }
@@ -414,7 +414,7 @@ export class People {
         out.y = this.#town.floor(x);
         break;
       case 'ladder':
-        out.y = mix(back.surface(x), this.#town.floor(x), height);
+        out.y = lerp(back.surface(x), this.#town.floor(x), height);
         break;
       case 'rope':
         out.x = this.#ropes.at(x, height);
@@ -607,7 +607,7 @@ export class People {
     if (job === 0 && scatter(view.id, 12) < this.#scene.tide.crimson) job = ZEALOT;
     const { heat } = this.#scene.shade;
     const { from, to, off } = SCARVES;
-    view.scarf = job !== ZEALOT && heat > (view.scarf ? off : mix(from, to, scatter(view.id, 14)));
+    view.scarf = job !== ZEALOT && heat > (view.scarf ? off : lerp(from, to, scatter(view.id, 14)));
     const dress = (view.scarf ? SCARVED : 0) + job * 16 + look;
     if (dress === view.dress) return;
     view.job = job;
