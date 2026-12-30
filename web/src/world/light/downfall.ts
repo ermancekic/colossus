@@ -1,5 +1,6 @@
-import { CanvasSource, Particle, ParticleContainer, Rectangle, Texture } from 'pixi.js';
+import { Particle, ParticleContainer, Rectangle, Texture } from 'pixi.js';
 import type { Weather } from '../../generated/types';
+import { sourceOf } from '../bitmap';
 import type { Camera } from '../camera';
 import { hash } from '../math';
 import type { Moment } from '../scene';
@@ -60,15 +61,12 @@ interface Drop {
   landed: number;
 }
 
-/** All streaks and splashes on one canvas, white: the weather gives them their color. */
+/** All streaks and splashes in one picture, white: the weather gives them their color. */
 function paint() {
-  const canvas = document.createElement('canvas');
   const rows = LENGTHS.length + 1;
-  [canvas.width, canvas.height] = [SLANTS.length * CELL, rows * CELL];
-  const context = canvas.getContext('2d')!;
-  const image = context.createImageData(canvas.width, canvas.height);
-  const dot = (x: number, y: number) => image.data.set([255, 255, 255, 255], 4 * (y * canvas.width + x));
-  const source = new CanvasSource({ resource: canvas, scaleMode: 'nearest' });
+  const image = new ImageData(SLANTS.length * CELL, rows * CELL);
+  const dot = (x: number, y: number) => image.data.set([255, 255, 255, 255], 4 * (y * image.width + x));
+  const source = sourceOf(image);
   const cut = (x: number, y: number, width: number, height: number) =>
     new Texture({ source, frame: new Rectangle(x, y, width, height) });
   const streaks = LENGTHS.map((length, row) =>
@@ -88,7 +86,6 @@ function paint() {
   };
   const crown = CROWN.map(stamp);
   const ring = RING.map((signs, i) => stamp(signs, CROWN.length + i));
-  context.putImageData(image, 0, 0);
   return { streaks, crown, ring };
 }
 

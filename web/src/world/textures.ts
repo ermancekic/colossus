@@ -4,13 +4,16 @@
  * missing or does not match its entry is replaced by a plain box of the right
  * size: the game stays playable while the art is being drawn.
  */
-import { CanvasSource, Rectangle, Texture } from 'pixi.js';
+import { Rectangle, Texture } from 'pixi.js';
 import type { SpriteSpec } from '../assets/manifest';
 import { ATLAS_WIDTH, pack } from './atlas';
+import { sourceOf } from './bitmap';
 import type { TextureStore } from './scene';
 
 /** Frame time of stand-ins. */
 const DEFAULT_MS = 150;
+/** So long after it has failed a file is asked for once more. */
+const AGAIN_MS = 1_000;
 
 /** The part of the Aseprite format that is read here. */
 interface Sheet {
@@ -64,16 +67,19 @@ export async function loadPicture(spec: SpriteSpec): Promise<Picture> {
   return { spec, image, sheet };
 }
 
-async function fetchImage(url: string): Promise<ImageBitmap> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(url);
-  return createImageBitmap(await response.blob());
-}
+const fetchImage = async (url: string): Promise<ImageBitmap> => createImageBitmap(await (await get(url)).blob());
 
-async function fetchSheet(url: string): Promise<Sheet> {
-  const response = await fetch(url);
+const fetchSheet = async (url: string): Promise<Sheet> => (await get(url)).json();
+
+/** What is not there stays a stand-in. If the line or the server has only stumbled, it is asked once more. */
+async function get(url: string): Promise<Response> {
+  let response = await fetch(url).catch(() => null);
+  if (!response || response.status >= 500) {
+    await new Promise((done) => setTimeout(done, AGAIN_MS));
+    response = await fetch(url);
+  }
   if (!response.ok) throw new Error(url);
-  return (await response.json()) as Sheet;
+  return response;
 }
 
 function checkSheet(spec: SpriteSpec, sheet: Sheet): void {
@@ -95,15 +101,18 @@ class Store implements TextureStore {
     const canvas = document.createElement('canvas');
     canvas.width = ATLAS_WIDTH;
     canvas.height = height;
-    const context = canvas.getContext('2d')!;
-    const source = new CanvasSource({ resource: canvas, scaleMode: 'nearest', autoGarbageCollect: false });
-
-    pictures.forEach(({ spec, image, sheet }, i) => {
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    pictures.forEach(({ spec, image }, i) => {
       const { x, y } = spots[i]!;
       if (image) context.drawImage(image, x, y);
       else drawStandIn(context, spec, x, y);
       image?.close();
+    });
+    const source = sourceOf(context.getImageData(0, 0, ATLAS_WIDTH, height));
+    source.autoGarbageCollect = false;
 
+    pictures.forEach(({ spec, sheet }, i) => {
+      const { x, y } = spots[i]!;
       const cut = (dx: number, dy: number) =>
         new Texture({
           source,

@@ -1,4 +1,5 @@
 import type { Texture } from 'pixi.js';
+import { pixels } from '../bitmap';
 
 /** Pixels to each side that have to be wood or straw too, and how many of them. */
 const REACH = 3;
@@ -40,11 +41,4 @@ export class Silhouette {
     for (let x = middle - REACH; x <= middle + REACH; x++) if (this.covers(x, y)) drawn++;
     return drawn >= ENOUGH;
   }
-}
-
-/** All pictures come from the one canvas they were packed into, see textures.ts. */
-export function pixels({ source, frame }: Texture): Uint32Array {
-  const canvas = source.resource as HTMLCanvasElement;
-  const { data } = canvas.getContext('2d')!.getImageData(frame.x, frame.y, frame.width, frame.height);
-  return new Uint32Array(data.buffer);
 }

@@ -83,6 +83,9 @@ const FACE = { x: 262, y: 172 } as const;
 /** How cold sky and air become before the frost is here, as a part of what it is like within it. */
 const COLDEST = 0.62;
 
+/** So long the graphics card may take to start anew. A browser waits a second before it asks for the first time. */
+const RESTART_MS = 5_000;
+
 /** Loads all art, then resolves. Reports loading progress from 0 to 1. */
 export async function createWorld(
   host: HTMLElement,
@@ -205,12 +208,30 @@ export async function createWorld(
   watcher.observe(host, { box: 'device-pixel-content-box' });
   const forgetZoom = view.zoom.subscribe(fit);
   const forgetBar = view.bar.subscribe(fit);
+  const abort = new AbortController();
+  const { signal } = abort;
+
+  // Whenever the graphics card starts anew, after an update of its driver for example, it has forgotten everything.
+  let restart = 0;
+  const wait = () => (restart = window.setTimeout(() => view.broken.set(true), RESTART_MS));
+  if (renderer.context.isLost) wait();
+  canvas.addEventListener('webglcontextlost', wait, { signal });
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      clearTimeout(restart);
+      view.broken.set(false);
+      // PixiJS keeps how it hands values to a shader, also to one that was just being made when the card went.
+      renderer.uniformGroup['_uniformGroupSyncHash'] = {};
+      // Paints all of it, also what has not changed.
+      fit();
+    },
+    { signal },
+  );
 
   // -------------------------------------------------------------- mouse
 
   let mouse: { x: number; y: number } | null = null;
-  const abort = new AbortController();
-  const { signal } = abort;
   canvas.addEventListener('pointermove', (event) => (mouse = { x: event.offsetX, y: event.offsetY }), { signal });
   canvas.addEventListener('pointerleave', () => (mouse = null), { signal });
   const turnZoom = (way: number) => {
@@ -398,7 +419,8 @@ export async function createWorld(
   let steps = 0;
   let last = performance.now();
   const paint = () => {
-    if (!playing) return;
+    // Shaders that are made for a card that is not there never work again.
+    if (!playing || renderer.context.isLost) return;
     const { beast } = playing;
     attempt('painting', () => {
       land.draw(renderer);
@@ -443,7 +465,9 @@ export async function createWorld(
     const { session, moment } = playing;
     const holds = held > 0;
     held -= elapsed;
-    attempt('game', () => session.advance(holds || hushed > 0 ? 0 : elapsed));
+    // Time also stands still while nothing can be seen.
+    const waits = holds || hushed > 0 || renderer.context.isLost;
+    attempt('game', () => session.advance(waits ? 0 : elapsed));
 
     // A scene is told at the pace it was made for.
     const speed = holds ? 0 : hushed > 0 ? Math.min(1, session.speed.get()) : session.speed.get();
@@ -553,6 +577,7 @@ export async function createWorld(
       cancelAnimationFrame(handle);
       show(null);
       watcher.disconnect();
+      clearTimeout(restart);
       forgetZoom();
       forgetBar();
       abort.abort();

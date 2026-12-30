@@ -3,10 +3,10 @@
  * them, so each comes in several coats: whatever is of copper or painted wood
  * takes on another faded color of the same palette.
  */
-import { CanvasSource, Rectangle, Texture } from 'pixi.js';
+import { Rectangle, Texture } from 'pixi.js';
 import type { SpriteSpec } from '../../assets/manifest';
+import { pixels, sourceOf } from '../bitmap';
 import type { TextureStore } from '../scene';
-import { pixels } from './silhouette';
 
 /** From one color to another, both as 0xrrggbb. */
 type Paint = Readonly<Record<number, number>>;
@@ -76,17 +76,14 @@ export function repainted(
 ): ReadonlyMap<string, readonly Texture[]> {
   const { w, h, at } = sheet;
   const tags = Object.keys(sheet.tags!).map((tag) => [tag, textures.tag(sheet, tag)] as const);
-  const canvas = document.createElement('canvas');
-  canvas.width = w * tags.reduce((count, [, frames]) => count + frames.length, 0);
-  canvas.height = h;
-  const context = canvas.getContext('2d')!;
-  const source = new CanvasSource({ resource: canvas, scaleMode: 'nearest' });
+  const image = new ImageData(w * tags.reduce((count, [, frames]) => count + frames.length, 0), h);
+  const target = new Uint32Array(image.data.buffer);
+  const source = sourceOf(image);
   let left = 0;
   const painted = tags.map(([tag, frames]) => {
     const next = frames.map((frame) => {
-      const image = context.createImageData(w, h);
-      new Uint32Array(image.data.buffer).set(paint(pixels(frame), w));
-      context.putImageData(image, left, 0);
+      const picture = paint(pixels(frame), w);
+      for (let y = 0; y < h; y++) target.set(picture.subarray(y * w, (y + 1) * w), y * image.width + left);
       const texture = new Texture({
         source,
         frame: new Rectangle(left, 0, w, h),

@@ -1,8 +1,8 @@
-import { CanvasSource, Rectangle, Texture } from 'pixi.js';
+import { Rectangle, Texture, type TextureSource } from 'pixi.js';
 import type { SpriteSpec } from '../../assets/manifest';
 import { ATLAS_WIDTH, pack } from '../atlas';
+import { pixels, sourceOf } from '../bitmap';
 import type { TextureStore } from '../scene';
-import { pixels } from '../life/silhouette';
 
 /** Whether a picture is drawn at a spot, counted from its top left corner. */
 type Drawn = (x: number, y: number) => boolean;
@@ -22,20 +22,16 @@ export const moonlit: Paint = (drawn, x, y, height) =>
 /** An edge of one pixel for every picture of the given sheets, made in advance. */
 export class Edges {
   readonly #edges = new Map<Texture, Texture>();
-  readonly #source: CanvasSource;
+  readonly #source: TextureSource;
 
   constructor(textures: TextureStore, specs: readonly SpriteSpec[], paint: Paint) {
     const frames = specs.flatMap((spec) => Object.keys(spec.tags!).flatMap((tag) => textures.tag(spec, tag)));
     const sizes = frames.map(({ frame }) => ({ w: frame.width + 2, h: frame.height + 2 }));
     // In one row all foes together would soon be wider than a graphics card can take.
     const { spots, height } = pack(sizes, ATLAS_WIDTH);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(...spots.map(({ x }, i) => x + sizes[i]!.w));
-    canvas.height = height;
-    const context = canvas.getContext('2d')!;
-    const sheet = context.createImageData(canvas.width, canvas.height);
+    const sheet = new ImageData(Math.max(...spots.map(({ x }, i) => x + sizes[i]!.w)), height);
     const target = new Uint32Array(sheet.data.buffer);
-    this.#source = new CanvasSource({ resource: canvas, scaleMode: 'nearest' });
+    this.#source = sourceOf(sheet);
     for (const [i, texture] of frames.entries()) {
       const { x: left, y: top } = spots[i]!;
       const { width, height } = texture.frame;
@@ -43,7 +39,7 @@ export class Edges {
       const drawn: Drawn = (x, y) => x >= 0 && y >= 0 && x < width && y < height && picture[y * width + x]! >>> 24 > 0;
       for (let y = -1; y <= height; y++) {
         for (let x = -1; x <= width; x++) {
-          target[(top + y + 1) * canvas.width + left + x + 1] = paint(drawn, x, y, height);
+          target[(top + y + 1) * sheet.width + left + x + 1] = paint(drawn, x, y, height);
         }
       }
       const { x, y } = texture.defaultAnchor!;
@@ -54,7 +50,6 @@ export class Edges {
       });
       this.#edges.set(texture, edge);
     }
-    context.putImageData(sheet, 0, 0);
   }
 
   around(texture: Texture): Texture {

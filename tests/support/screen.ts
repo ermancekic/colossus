@@ -19,6 +19,16 @@ const HEIGHT = 1080;
 const mute = <T extends object>(answers: T): T =>
   new Proxy(answers, { get: (known, name) => (name in known ? known[name as keyof T] : () => undefined) });
 
+class Picture {
+  readonly data: Uint8ClampedArray;
+  readonly width: number;
+  readonly height: number;
+  constructor(width: number, height: number) {
+    [this.width, this.height] = [width, height];
+    this.data = new Uint8ClampedArray(4 * width * height);
+  }
+}
+
 class Canvas extends EventTarget {
   width = 1;
   height = 1;
@@ -27,11 +37,12 @@ class Canvas extends EventTarget {
   readonly #context = mute({
     canvas: this,
     measureText: (text: string) => ({ width: 6 * text.length }),
-    createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(4 * width * height) }),
     // As if every pixel of every picture were drawn.
-    getImageData: (_x: number, _y: number, width: number, height: number) => ({
-      data: new Uint8ClampedArray(4 * width * height).fill(255),
-    }),
+    getImageData: (_x: number, _y: number, width: number, height: number) => {
+      const picture = new Picture(width, height);
+      picture.data.fill(255);
+      return picture;
+    },
   });
 
   getContext(kind: string): unknown {
@@ -77,6 +88,7 @@ function furnish(canvas: Canvas, missing?: RegExp): void {
     window: globalThis,
     document: { createElement: () => new Canvas(), documentElement: new EventTarget() },
     HTMLCanvasElement: Canvas,
+    ImageData: Picture,
     HTMLInputElement: class {},
     HTMLTextAreaElement: class {},
     ResizeObserver: Observer,
@@ -94,7 +106,7 @@ function furnish(canvas: Canvas, missing?: RegExp): void {
   for (const [name, value] of Object.entries(globals)) vi.stubGlobal(name, value);
   const { prototype } = WebGLRenderer;
   vi.spyOn(prototype, 'init').mockImplementation(function (this: WebGLRenderer) {
-    Object.assign(this, { gl: {}, state: { blendModesMap: {} } });
+    Object.assign(this, { gl: {}, state: { blendModesMap: {} }, context: { isLost: false } });
     return Promise.resolve();
   });
   vi.spyOn(prototype, 'resize').mockReturnValue();

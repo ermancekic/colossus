@@ -1,5 +1,5 @@
-import { CanvasSource, Rectangle, Texture, type Sprite } from 'pixi.js';
-import { pixels } from '../life/silhouette';
+import { Rectangle, Texture, type Sprite } from 'pixi.js';
+import { pixels, sourceOf } from '../bitmap';
 import { TAU } from '../math';
 
 /** Angles a picture is kept in. A flying arrow is short, so finer steps could not be seen. */
@@ -16,12 +16,8 @@ export class Turned {
   constructor(texture: Texture) {
     const { width, height } = texture.frame;
     const size = Math.ceil(Math.hypot(width, height)) + 1;
-    const canvas = document.createElement('canvas');
-    canvas.width = size * STEPS;
-    canvas.height = size;
-    const context = canvas.getContext('2d')!;
     const picture = pixels(texture);
-    const sheet = context.createImageData(canvas.width, size);
+    const sheet = new ImageData(size * STEPS, size);
     const target = new Uint32Array(sheet.data.buffer);
     const middle = size / 2;
     for (let step = 0; step < STEPS; step++) {
@@ -33,11 +29,10 @@ export class Turned {
         const x = Math.floor(dx * cos + dy * sin + width / 2);
         const y = Math.floor(dy * cos - dx * sin + height / 2);
         if (x < 0 || y < 0 || x >= width || y >= height) continue;
-        target[Math.floor(i / size) * canvas.width + step * size + (i % size)] = picture[y * width + x]!;
+        target[Math.floor(i / size) * sheet.width + step * size + (i % size)] = picture[y * width + x]!;
       }
     }
-    context.putImageData(sheet, 0, 0);
-    const source = new CanvasSource({ resource: canvas, scaleMode: 'nearest' });
+    const source = sourceOf(sheet);
     this.#frames = Array.from(
       { length: STEPS },
       (_, step) =>

@@ -1,5 +1,5 @@
-import { CanvasSource, Texture } from 'pixi.js';
-import { pixels } from './silhouette';
+import { Texture } from 'pixi.js';
+import { pixels, sourceOf } from '../bitmap';
 
 /** The drawn bubble: its rows without the tail, and how much of its border is kept at every side. */
 const BODY = 13;
@@ -16,11 +16,7 @@ export function bubbleAround(bubble: Texture, picture: Texture): Texture {
   const tail = bubble.frame.height - BODY;
   const width = picture.frame.width + 2 * ROOM;
   const body = picture.frame.height + 2 * ROOM - 2;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = body + tail;
-  const context = canvas.getContext('2d')!;
-  const sheet = context.createImageData(canvas.width, canvas.height);
+  const sheet = new ImageData(width, body + tail);
   const target = new Uint32Array(sheet.data.buffer);
   const drawn = pixels(bubble);
   const shown = pixels(picture);
@@ -39,10 +35,9 @@ export function bubbleAround(bubble: Texture, picture: Texture): Texture {
     const color = shown[down * picture.frame.width + across]!;
     if (color >>> 24 > 0) target[i] = color;
   }
-  context.putImageData(sheet, 0, 0);
   const { x: anchor } = bubble.defaultAnchor!;
   return new Texture({
-    source: new CanvasSource({ resource: canvas, scaleMode: 'nearest' }),
+    source: sourceOf(sheet),
     defaultAnchor: { x: (anchor * from) / width, y: 1 },
   });
 }

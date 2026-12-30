@@ -1,4 +1,5 @@
-import { CanvasSource, Container, Sprite, Texture } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
+import { sourceOf } from '../bitmap';
 import type { Scene } from '../scene';
 
 const SIZE = 128;
@@ -7,10 +8,7 @@ const RINGS = [0.05, 0.1, 0.17, 0.26, 0.36] as const;
 
 /** A disc of light in few steps whose edges are broken up in a checkerboard, like the drawn art. */
 function disc(): Texture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SIZE;
-  const context = canvas.getContext('2d')!;
-  const image = context.createImageData(SIZE, SIZE);
+  const image = new ImageData(SIZE, SIZE);
   for (let i = 0; i < SIZE * SIZE; i++) {
     const x = i % SIZE;
     const y = Math.floor(i / SIZE);
@@ -19,8 +17,7 @@ function disc(): Texture {
     if (ring < 0) continue;
     image.data.set([255, 255, 255, 255 * RINGS[Math.min(ring, RINGS.length - 1)]!], i * 4);
   }
-  context.putImageData(image, 0, 0);
-  return new Texture({ source: new CanvasSource({ resource: canvas, scaleMode: 'nearest' }) });
+  return new Texture({ source: sourceOf(image) });
 }
 
 /**
