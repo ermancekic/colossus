@@ -213,7 +213,7 @@ input {
   flex: none;
 }
 /* An arrow at the lower edge of whatever can be scrolled, until its end is reached. */
-:is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body)::after {
+:is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body, .guide-index, .guide-page)::after {
   content: '';
   position: sticky;
   bottom: 0;
@@ -239,7 +239,7 @@ input {
   }
 }
 /* It has the last line for itself: nothing is written there before the end is reached. */
-:is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body) {
+:is(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body, .guide-index, .guide-page) {
   animation: cut step-end both;
   animation-timeline: scroll(self);
 }

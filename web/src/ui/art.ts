@@ -32,7 +32,10 @@ const portraits = [...Object.values(people), ...Object.values(fighters)].map((sp
 }));
 
 const name = (spec: SpriteSpec, tag?: string) =>
-  `--art-${spec.file.replace('/', '-')}${tag === undefined ? '' : `-${tag}`}`;
+  `--art-${spec.file.replaceAll('/', '-')}${tag === undefined ? '' : `-${tag}`}`;
+
+/** Where the picture itself lies. */
+export const fileUrl = ({ file }: SpriteSpec) => `${import.meta.env.BASE_URL}assets/${file}.png`;
 
 export const artUrl = (spec: SpriteSpec, tag?: string) => `var(${name(spec, tag)})`;
 
@@ -54,10 +57,17 @@ async function strip(
   return `url(${URL.createObjectURL(blob!)})`;
 }
 
+/** Everything CSS knows already, or will in a moment. */
+const known = new Set<string>();
+
 async function publish(spec: SpriteSpec): Promise<void> {
   const { style } = document.documentElement;
+  const tags = (spec.tags ? Object.entries(spec.tags) : [[undefined, 1] as const]).filter(
+    ([tag]) => !known.has(name(spec, tag)),
+  );
+  if (tags.length === 0) return;
+  for (const [tag] of tags) known.add(name(spec, tag));
   const picture = await loadPicture(spec).catch(() => null);
-  const tags = spec.tags ? Object.entries(spec.tags) : [[undefined, 1] as const];
   const scale = spec === ui.cursor ? 2 : 1;
   await Promise.all(
     tags.map(async ([tag, frames]) => {
@@ -69,6 +79,18 @@ async function publish(spec: SpriteSpec): Promise<void> {
       });
       style.setProperty(name(spec, tag), url);
     }),
+  );
+}
+
+/** What only a few pages show comes when they are opened, and only the animations they need. */
+export async function loadArt(figures: readonly { spec: SpriteSpec; tag?: string }[]): Promise<void> {
+  const tags = new Map<string, { spec: SpriteSpec; tags: Record<string, number> }>();
+  for (const { spec, tag } of figures) {
+    if (!tags.has(spec.file)) tags.set(spec.file, { spec, tags: {} });
+    if (tag) tags.get(spec.file)!.tags[tag] = spec.tags![tag]!;
+  }
+  await Promise.all(
+    [...tags.values()].map(({ spec, tags: wanted }) => publish(spec.tags ? { ...spec, tags: wanted } : spec)),
   );
 }
 

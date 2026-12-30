@@ -50,7 +50,7 @@ export class Listening {
   }
 }
 
-/** Keyboard control of the play view, as listed in the short guide. */
+/** Keyboard control of the play view, as listed in the field guide. */
 export function useKeys(
   { session, view, act }: GameContext,
   covered: boolean,

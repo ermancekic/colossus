@@ -199,7 +199,12 @@ button {
 }
 
 /* The cut above the arrow of a long list does not move. */
-.calm .surface :is(*:not(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body), *::before) {
+.calm
+  .surface
+  :is(
+    *:not(.columns, .candidates, .leaves-of-paper, .numbers, .save-list, .detail-body, .guide-index, .guide-page),
+    *::before
+  ) {
   animation: none !important;
   transition: none !important;
 }

@@ -46,6 +46,7 @@ import type {
 } from '../generated/types';
 import { HEAT_STEPS } from '../generated/layout';
 import type { SaveError } from '../save';
+import { guide } from './guide';
 import { format as f, type Goods } from './format';
 import { fever } from './fever';
 import { capital, gauges, lands, marks, reasonsOfLand, siteName, type DeepFacts } from './lands';
@@ -382,7 +383,7 @@ const events: EventTexts = {
   building_done: (list) => `Finished: ${named(list)}.`,
   bonded: (list) =>
     list
-      .map((e) => `${buildings[e.kind]} and ${buildings[e.other]} are good neighbours: ${bonds[e.bond].does}.`)
+      .map((e) => `${buildings[e.kind]} and ${buildings[e.other]} are good neighbors: ${bonds[e.bond].does}.`)
       .join(' '),
   building_improved: (list) => `${named(list)} ${list.length > 1 ? 'stand' : 'stands'}.`,
   building_damaged: (list) => `Damaged: ${buildingsOf(list)}.`,
@@ -1765,7 +1766,7 @@ export const t = {
     beside: (bond: Bond, other: House) => `Beside ${theHouse(other)}: ${bonds[bond].does}.`,
     /** Whom a weapon is made for. */
     stops: (foe: FoeKind) => `Made for ${foes[foe][1]}`,
-    neighbours: 'Good neighbours',
+    neighbours: 'Good neighbors',
     /** What its weight costs, compared with what the load costs already. */
     tires: (then: number, now: number) =>
       `The beast tires ${f.percent(then)} faster${now < 10 ? '' : ` (now ${f.percent(now)})`}.`,
@@ -2077,7 +2078,7 @@ export const t = {
     site: { title: 'Something lies ahead', text: 'Click its token on the belt, and a crew fetches it.' },
     fork: { title: 'The road forks', text: 'Click the way we take. Until the signpost you can still change it.' },
     tilt: { title: 'The load is uneven', text: 'Build on the lighter side, or move something heavy.' },
-    row: { title: 'The back is short', text: 'Build wall to wall. Some neighbours even help each other.' },
+    row: { title: 'The back is short', text: 'Build wall to wall. Some neighbors even help each other.' },
     improve: {
       title: 'No room, but wood',
       text: 'Click a Tent or a House and improve it: more beds on the same ground.',
@@ -2280,7 +2281,7 @@ export const t = {
     newJourney: 'New journey',
     saves: 'Saved journeys',
     settings: 'Settings',
-    guide: 'Short guide',
+    guide: 'Field guide',
   },
 
   newJourney: {
@@ -2356,91 +2357,7 @@ export const t = {
     hintsReset: 'All of them will come again.',
   },
 
-  guide: {
-    title: 'Short guide',
-    /** Title and text of each part. */
-    parts: (people: number, beast: number) => ({
-      goal: [
-        'The goal',
-        'Bring your beast to the Sunvale before the Frost catches up. Eight stretches lie ahead. Each one gives points, so does everybody alive, and all that arrives with you. A lost journey counts, too.',
-      ],
-      looking: [
-        'Looking around',
-        'Hold A to look back and D to look ahead, or drag the picture. Danger comes from there. The mouse wheel changes the distance.',
-      ],
-      gathering: [
-        'Gathering',
-        'Click a place by the road. The flag means that a crew climbs down a Rope Lift there. They only go if they can catch up again: walk slowly (W) or rest (Q). Travelers join us if a bed is free.',
-      ],
-      food: [
-        'Food',
-        `Ten people eat about ${f.number(people)} food a minute, a walking beast about ${f.number(beast)}. Gatherers and Moss Gardens bring it in. At rest the beast grazes where grass grows.`,
-      ],
-      building: [
-        'Building',
-        'The back is short: build side by side, then on High Decks above. Some buildings help whoever stands beside them: such places are green. Whoever has no post is a builder. Some of what stands can be improved once, and then it bears a name. Everything weighs something. Spread it evenly, or the beast leans and tires. The weaker it is, the less it carries.',
-      ],
-      lands: [
-        'The lands',
-        [
-          'The words in the sky say what others did wrong there, and a number below the belt how close we are to it.',
-          ...Object.values(lands).flatMap(({ rule }) => rule ?? []),
-        ].join('\n'),
-      ],
-      sky: [
-        'Night and weather',
-        'The sign beside your time tells the hour. Rest when it gets dark: the beast sleeps, and somebody tells a story. Weather comes down the road towards us, you see it on the belt: hurry through, or let it pass. Hold on (X) in a gust.',
-      ],
-      beast: [
-        'The beast',
-        'It needs food, rest and a kind hand. The top left tells what troubles it. When it is angry, it shakes itself and throws buildings off.',
-      ],
-      frost: [
-        'The Frost',
-        'It never sleeps. Below the belt you read how far behind it is. When it comes close, burn the road (L): that throws it back and holds up whoever follows. Each fire on a stretch costs more wood.',
-      ],
-      attackers: [
-        'Attackers',
-        'A horn and a red pennant announce them. The number on a blow says how many it hits right now. Guards, archers, pitch and a ballista help, and weigh something.',
-      ],
-      dead: [
-        'The wounded and the dead',
-        'The wounded need beds, and keepers with herbs. The dead want to be carried down to the road. Every name is written in a book.',
-      ],
-      fever: [
-        'The fever',
-        'Some travelers cough, and you can tell before you call them. The fever goes from one to the next, and nobody gets well alone. A yellow rag on a Tent or a House keeps the sick apart until it is over. At the first cough one herb is enough, later it takes many.',
-      ],
-      tales: [
-        'By the road',
-        'Now and then something asks for a decision. Price and chance stand next to the answers. The rest shows later.',
-      ],
-      red: [
-        'The Red Way',
-        'At a Blood Altar the beast gives blood for food, pain for haste. A life brings calm, warmth or healing. All of it costs health or people, and makes the beast redder: stronger, and greedy for more.',
-      ],
-    }),
-    keysTitle: 'Keys',
-    keys: {
-      pause: 'Pause',
-      speed: 'Game speed, or an answer',
-      pace: 'Rest, slow, steady, hurry',
-      look: 'Look back and ahead',
-      feed: 'Feed, scratch',
-      horn: 'Horn: everyone home',
-      brace: 'Hold on!',
-      blows: 'Stomp, toss, roar, shake off',
-      arms: 'To arms!',
-      burn: 'Burn the road',
-      build: 'Build',
-      lists: 'Stores, people, log',
-      walk: 'Buildings one by one',
-      back: 'Back or menu',
-      guide: 'This guide',
-      sound: 'Sound on or off',
-    },
-    arrows: 'Arrows',
-  },
+  guide,
 
   book: {
     title: 'The Book of Names',

@@ -1467,7 +1467,10 @@
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: 6px;
-  padding-right: 16px;
+  padding-right: 38px;
+}
+.look-up.corner {
+  right: 28px;
 }
 .detail-title > span:last-child {
   display: grid;

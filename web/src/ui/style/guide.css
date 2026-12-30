@@ -1,0 +1,355 @@
+/* The field guide: an open book in a cover of cloth. Bookmarks on top, on the left what there is, on the right one page of it. */
+.guide-dialog {
+  width: 900px;
+  height: min(calc(100% - 16px), 508px);
+}
+.guide-dialog .field-guide {
+  --fill: var(--cream);
+  --fold: 292px;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: 24px minmax(0, 1fr) / var(--fold) minmax(0, 1fr);
+  /* Both pages sink into the fold between them. The paper lies still while something is scrolled on it. */
+  background:
+    linear-gradient(
+        to right,
+        transparent calc(var(--fold) - 7px),
+        #e8d3a0 0 calc(var(--fold) - 3px),
+        #dcc48a 0 calc(var(--fold) - 1px),
+        var(--wood-light) 0 var(--fold),
+        #dcc48a 0 calc(var(--fold) + 2px),
+        #e8d3a0 0 calc(var(--fold) + 8px),
+        transparent 0
+      )
+      0 24px no-repeat,
+    linear-gradient(var(--fill) 0 0) 0 24px no-repeat;
+  /* The bookmarks stand beside the title. */
+  margin-top: -30px;
+  color: var(--wood-deep);
+}
+.guide-dialog h2 {
+  margin-top: -4px;
+}
+.guide-dialog :is(strong, h3) {
+  color: var(--ink);
+}
+
+.bookmarks {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: 146px;
+}
+.bookmarks button {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px 0 4px;
+  background: var(--wood-light);
+  box-shadow: inset 0 -2px 0 var(--wood-mid);
+  color: var(--ink);
+}
+.bookmarks button:hover {
+  background: var(--straw);
+}
+.bookmarks button[aria-pressed='true'] {
+  height: 24px;
+  background: var(--fill);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+.guide-index,
+.guide-page {
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood-light) transparent;
+}
+.guide-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 4px 6px;
+  padding: 10px 14px 0 10px;
+}
+.guide-page {
+  padding: 10px 14px 0 20px;
+}
+
+/* The arrow for more stands on the lower edge itself, so the space below the last line belongs to that line. */
+:is(.guide-index, .guide-page) > :last-child {
+  margin-bottom: 12px;
+}
+
+.guide-index button {
+  /* Whatever is chosen does not hide behind the arrow. */
+  scroll-margin-block: 20px;
+  width: 100%;
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+  color: var(--wood-deep);
+}
+.guide-index button:hover {
+  background: #e8d3a0;
+}
+.thumb {
+  position: relative;
+  width: 48px;
+  height: 44px;
+  overflow: hidden;
+  background-color: var(--straw);
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 1px var(--wood-light);
+  image-rendering: pixelated;
+}
+.thumb > .sprite {
+  position: absolute;
+}
+/* Gold is for what is chosen. */
+.guide-index button[aria-current] {
+  background: var(--straw);
+  color: var(--ink);
+}
+.guide-index button[aria-current] .thumb {
+  background-color: var(--cream);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.guide-page header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 30px;
+}
+.guide-page h3 {
+  font-size: 24px;
+  line-height: 26px;
+}
+/* The facts stand beside the picture, or below it if there is no room for them. */
+.sight {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin: 1px 0 9px 1px;
+}
+.plate,
+.stage {
+  width: 372px;
+  height: 150px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--wood-shadow);
+  image-rendering: pixelated;
+}
+.plate {
+  background: 0 100% no-repeat var(--slate);
+}
+.stage {
+  position: relative;
+  background: #f7e9c6;
+}
+.diorama {
+  position: absolute;
+  inset: 0;
+  zoom: var(--scale);
+  /* Where their feet are, from below. */
+  --line: calc(22px / var(--scale));
+}
+.diorama > i {
+  position: absolute;
+  inset: calc(100% - var(--line) - var(--walk)) 0 0;
+  background: 50% 0 repeat-x;
+  image-rendering: pixelated;
+}
+.back {
+  --walk: 24px;
+}
+.road {
+  --walk: 14px;
+}
+.figures {
+  position: absolute;
+  inset: 0 0 var(--line);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+}
+.bare .figures {
+  inset: 0;
+  align-items: center;
+}
+.figure {
+  position: relative;
+  display: block;
+  flex: none;
+  height: fit-content;
+  line-height: 0;
+}
+.worn {
+  position: absolute;
+}
+/* A pack does not run in step. */
+.figure:nth-child(2) > .moving::before {
+  animation-delay: -290ms;
+}
+.figure:nth-child(3) > .moving::before {
+  animation-delay: -610ms;
+}
+.figure:nth-child(n + 4) > .moving::before {
+  animation-delay: -120ms;
+}
+
+.fact-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  align-content: start;
+  gap: 3px 12px;
+}
+.sight .fact-list {
+  flex: 1 0 134px;
+}
+.fact-list li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+
+.guide-page dl {
+  display: grid;
+  grid-template-columns: 98px minmax(0, 1fr);
+  gap: 5px 8px;
+  margin-top: 8px;
+}
+.guide-page dt {
+  color: var(--wood-shadow);
+  line-height: 16px;
+}
+.guide-page dd {
+  line-height: 16px;
+}
+.guide-page dd .fact-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+}
+.links li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+/* Where there is something to say about each of them, every one has a line. */
+.links.told {
+  flex-direction: column;
+}
+.way-to {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--red-deep);
+  white-space: nowrap;
+}
+.way-to span {
+  box-shadow: 0 1px 0 var(--wood-light);
+  line-height: 14px;
+}
+.way-to:hover span {
+  box-shadow: 0 1px 0 var(--red-deep);
+}
+.plenty {
+  display: inline-flex;
+  gap: 2px;
+}
+.plenty i {
+  width: 6px;
+  height: 6px;
+  box-shadow: inset 0 0 0 1px var(--wood-light);
+}
+.plenty .sure {
+  background: var(--moss);
+  box-shadow: inset 0 0 0 1px #4d6b34;
+}
+/* The lower half of it, with some luck. */
+.plenty .maybe {
+  background: linear-gradient(transparent 3px, var(--moss) 3px);
+  box-shadow: inset 0 0 0 1px #4d6b34;
+}
+.guide-page .key {
+  min-width: 10px;
+  background: var(--white);
+  box-shadow:
+    0 0 0 1px var(--wood-light),
+    0 2px 0 var(--wood-mid);
+  line-height: 11px;
+  text-align: center;
+}
+.tip-line {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 8px 5px 6px;
+  background: #e8d3a0;
+}
+
+.keys {
+  border-spacing: 0 3px;
+}
+.keys th {
+  padding-right: 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+.keys kbd {
+  margin: 0 3px 0 0;
+  padding: 0 4px;
+}
+
+/* On a small screen the bookmarks say what it is, and the pictures lose some of their sky. */
+.compact .guide-dialog {
+  padding: 14px 14px 16px;
+}
+.compact .guide-dialog h2 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.compact .guide-dialog .field-guide {
+  --fold: 158px;
+  margin-top: 0;
+}
+.compact .bookmarks {
+  margin-left: 0;
+}
+.compact .guide-index {
+  grid-template-columns: minmax(0, 1fr);
+}
+.compact .guide-page {
+  padding: 6px 10px 0 16px;
+}
+.compact .sight .fact-list {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.compact :is(.plate, .stage) {
+  height: 128px;
+}
+.flat :is(.plate, .stage) {
+  height: 112px;
+}
+.compact .diorama {
+  --line: calc(13px / var(--scale));
+}

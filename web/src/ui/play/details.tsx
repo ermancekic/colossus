@@ -39,11 +39,13 @@ interface DetailPanelProps {
   detail: Detail | null;
   /** All that has been told so far. */
   log: Readable<readonly Entry[]>;
+  /** To the page about it in the field guide. */
+  onLookUp: () => void;
   onClose: () => void;
 }
 
 /** The panel at the right: whatever is selected, or an overview. */
-export function DetailPanel({ detail, log, onClose }: DetailPanelProps) {
+export function DetailPanel({ detail, log, onLookUp, onClose }: DetailPanelProps) {
   const { session, view } = useGame();
   const selection = useReadable(view.selection);
   const hud = useReadable(session.hud);
@@ -85,19 +87,28 @@ export function DetailPanel({ detail, log, onClose }: DetailPanelProps) {
   if (!shown) return null;
   const what = selection ? `${selection.type}${'id' in selection ? selection.id : ''}` : detail;
   return (
-    <Frame what={what} onClose={onClose}>
+    <Frame what={what} onLookUp={content ? onLookUp : null} onClose={onClose}>
       {shown}
     </Frame>
   );
 }
 
-function Frame({ what, onClose, children }: { what: string | null; onClose: () => void; children: ReactNode }) {
+interface FrameProps {
+  what: string | null;
+  /** An overview has no page. */
+  onLookUp: (() => void) | null;
+  onClose: () => void;
+  children: ReactNode;
+}
+
+function Frame({ what, onLookUp, onClose, children }: FrameProps) {
   useUnfolding();
   const panel = usePanelFocus<HTMLElement>(what);
   return (
     <aside className="panel detail" ref={panel} tabIndex={-1}>
       <div className="detail-body">{children}</div>
       {/* Last, so that the keyboard reaches what matters first. */}
+      {onLookUp && <Button icon="help" className="small corner look-up" tip={t.guide.lookUp} onClick={onLookUp} />}
       <Button icon="close" className="small corner" tip={`${t.common.close} (Esc)`} onClick={onClose} />
     </aside>
   );

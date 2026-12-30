@@ -25,8 +25,6 @@ interface LandWords {
   sites?: Partial<Record<SiteKind, string>>;
   /** What can be seen from the fork, where the usual words would mislead, and what it means. */
   signs?: Partial<Record<RoadSign, readonly [name: string, about: string]>>;
-  /** What the short guide says of it, where it goes by a number of its own. */
-  rule?: string;
   /** Told at the border if we did better than they. `basket`: what we were given for it, empty if there was no room. */
   behind?: (basket: string) => string;
   /** Told at the end: we did better than they, or no better. */
@@ -59,7 +57,6 @@ export const lands: Record<Biome, LandWords> = {
       calm: ['Few beds', 'Fewer of them sleep there than elsewhere, if anybody gets up at all.'],
       clouds: ['Clouds', 'Clouds hang over the roofs. If they bring rain, it drowns half of our noise.'],
     },
-    rule: 'The Fallen City wakes from noise: stand still (Q). If they get up, hold on (X), too.',
     behind: (basket) =>
       basket
         ? `The city sleeps on behind us. From a window with a lamp somebody lets down a basket: ${basket}.`
@@ -81,7 +78,6 @@ export const lands: Record<Biome, LandWords> = {
       calm: ['Few mounds', 'Fewer of them lie in the shade there than elsewhere. The clan behind us is weaker, too.'],
       clouds: ['Dust', 'Sand flies over that road. It hides the sun, and wears down whoever is on the ground.'],
     },
-    rule: 'In the Dune Sea rest only in the shade, the dark strips on the belt. If somebody gets up there, walk on (E) into the light. At night walk on, too.',
     behind: () => 'Behind us the wind smooths the dunes. There is no hollow in them the size of our beast.',
     passed: ['We did not stop where they stopped.', 'We stopped where they stopped. But we got up again.'],
     lost: ['We did not stop where they stopped. We only stopped later.', 'We stopped where they stopped.'],
@@ -96,7 +92,6 @@ export const lands: Record<Biome, LandWords> = {
       crows: ['Music', 'More of the Hosts live there than elsewhere, and they love company.'],
       calm: ['Hardly any music', 'Fewer of the Hosts live there than elsewhere.'],
     },
-    rule: 'In the Sporewood whoever is in bloom wants for nothing. At its edge the wood calls them: hold on (X) then, and do not stop.',
     behind: () =>
       'Behind us the lamps go on between the stems, one after the other. Nobody of ours is there to see it.',
     passed: ['We left while it was still beautiful.', 'We left. Not everybody came along.'],
@@ -113,7 +108,6 @@ export const lands: Record<Biome, LandWords> = {
       calm: ['Few stilts', 'Fewer of the Herons live there than elsewhere.'],
       clouds: ['Clouds', 'Clouds hang over the water. They bring rain, or fog.'],
     },
-    rule: 'In the Shallow Sea a deep lets only so much pass. What is too much has to go overboard, or we wait for the ebb (Q). In there hold on (X), and do not stop.',
     behind: () => 'Behind us the water closes over the road. Nothing of ours lies in it.',
     passed: ['We let go in time.', 'We kept too much, and now the sea keeps it.'],
     lost: ['We let go in time. Perhaps of too much.', 'We kept too much, and now the sea keeps it.'],

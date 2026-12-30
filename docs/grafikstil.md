@@ -61,6 +61,17 @@ All layers except the `props` repeat horizontally: where the right edge meets th
 
 16×16, `ink` outline, one color family per icon. They lie on sheets whose marks are in the order of the manifest, and two people working on the same sheet overwrite each other. So new ones go onto **new** sheets with one artist each: `ui/icons-lands` for lands, weather, time of day and sicknesses, `ui/icons-foes` for new enemies. A sheet is entered in `iconSheets` in the manifest.
 
+## The pictures of the field guide
+
+Buildings, people, foes and goods stand there as they are in the game, moving and on real ground: on the back of the beast or on the road of the land where they are met. Everything on one page is enlarged alike, two or three times, giants not at all, so that all pixels of a picture are of one size (`Stage` in `web/src/ui/guide/pictures.ts`).
+
+What is no thing, or too large for a page, has a **plate** of 372 × 150 in `web/public/assets/guide/`: lands, weather, blows, the Wyrm, the Herons. Plates are the one exception to “everything comes from Pixelator”. Nobody has drawn them, they are the running game itself, like the pictures in the README. They never come into the world, so they are not in `ALL_SPRITES`, and they have palettes of their own.
+
+- **A panorama** is a piece of 744 × 300 art pixels, made half as large by averaging every four. That fits the whole beast and still shows its mountains.
+- **A close-up** is 372 × 150 art pixels as they are. It is the better choice wherever a face or a few people tell the story.
+- Both have no interface in them and at most 144 colors, so that each takes about 25 KB. The browser only loads them when their page is opened.
+- Whoever changes a land or the beast so much that its plate is no longer true takes a new one: load such a moment at 1920 × 1080, hide the interface (`#ui`), halve the picture to art pixels and cut out the piece. In a low window up to a quarter of the height is cut off. How much of that goes above says `LOST_ABOVE`, so that nobody loses their head.
+
 ## Techniques that have proved themselves
 
 - **Brushes instead of polygons.** Fur, straw, foliage and trees are made from a few shapes placed by hand that overlap like shingles with `stamp`: bottom row first and dark, lighter toward the top and the right. Finished strands of fur are in `pinsel-fell` (`asset_a8535543-0d72-4cfd-8a13-0682d11c94c5`), distant trees in `pinsel-weideland` (`asset_cf79f72c-d558-43fa-845c-d6654f17e55d`).

@@ -187,6 +187,8 @@ export class Mouse {
 
   #key = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !this.#placing.active) return;
+    // A dialog that lies above the game is closed first. What was being built still waits for its place.
+    if (document.querySelector('dialog[open]')) return;
     event.stopImmediatePropagation();
     this.#placing.cancel();
   };

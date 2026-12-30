@@ -9,6 +9,8 @@ import { t } from '../../i18n';
 import type { SaveError } from '../../save';
 import { sounds } from '../../sound';
 import { Game, useGame, type GameContext } from '../game';
+import { pageAbout } from '../guide/about';
+import type { EntryId } from '../guide/entries';
 import { useHeight, useReadable, useSame, useSelect } from '../hooks';
 import { Button } from '../parts/Button';
 import { layout } from '../scale';
@@ -68,7 +70,8 @@ interface PlayProps {
   away: boolean;
   saveError: SaveError | null;
   onMenu: () => void;
-  onGuide: () => void;
+  /** At the page about what is chosen, or wherever it was closed. */
+  onGuide: (at: EntryId | null) => void;
   onOffer: () => void;
 }
 
@@ -329,6 +332,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
     // Something has been brought home meanwhile, and there is a choice after all.
     return () => messages.forgetAnswer();
   }, [beyondUs, session, messages]);
+  const lookUp = () => onGuide(pageAbout(session, view));
   useKeys(
     game,
     covered || away,
@@ -339,7 +343,7 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
       stores: () => openDetail(detail === 'stores' ? null : 'stores'),
       people: () => openDetail(detail === 'people' ? null : 'people'),
       log: () => openDetail(detail === 'log' ? null : 'log'),
-      guide: onGuide,
+      guide: lookUp,
       burn,
       horn: () => {
         const deaf = deafTo(session.hud.get());
@@ -422,7 +426,9 @@ export function Play({ session, view, covered, away, saveError, onMenu, onGuide,
         </div>
         <div className="top-right">
           <StoresCard onOpen={openDetail} />
-          {beside ? shown : !placing && <DetailPanel detail={detail} log={messages.log} onClose={closeDetail} />}
+          {beside
+            ? shown
+            : !placing && <DetailPanel detail={detail} log={messages.log} onLookUp={lookUp} onClose={closeDetail} />}
         </div>
         <div className="bottom">
           {atTheRoad && waiting}

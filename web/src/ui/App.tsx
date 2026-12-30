@@ -8,6 +8,7 @@ import type { GameSession, Speed } from '../sim/contract';
 import { accompany } from '../sound/accompany';
 import type { World } from '../world';
 import { t } from '../i18n';
+import type { EntryId } from './guide/entries';
 import { useReadable, useSelect, useSkip, useWindowEvent } from './hooks';
 import { Dialog } from './parts/Dialog';
 import { Tips } from './parts/Tips';
@@ -57,6 +58,8 @@ export function App({ world, view }: { world: World; view: ViewState }) {
   const [dialogs, setDialogs] = useState<readonly DialogName[]>([]);
   const open = useCallback((dialog: DialogName) => setDialogs((list) => [...list, dialog]), []);
   const back = useCallback(() => setDialogs((list) => list.slice(0, -1)), []);
+  /** The page at which the guide opens this time. Without one it is where it was closed. */
+  const [page, setPage] = useState<EntryId | null>(null);
 
   useEffect(() => {
     view.shot.set(kind === 'title' ? 'title' : kind === 'new' ? 'opening' : 'play');
@@ -175,7 +178,16 @@ export function App({ world, view }: { world: World; view: ViewState }) {
       case 'settings':
         return <SettingsDialog view={view} onClose={back} />;
       case 'guide':
-        return <Guide catalog={session.catalog} onClose={back} />;
+        return (
+          <Guide
+            catalog={session.catalog}
+            at={page}
+            onClose={() => {
+              setPage(null);
+              back();
+            }}
+          />
+        );
       case 'offer':
         return <Offering session={session} onClose={back} />;
     }
@@ -191,7 +203,10 @@ export function App({ world, view }: { world: World; view: ViewState }) {
           away={opening || ended}
           saveError={saveError}
           onMenu={() => open('menu')}
-          onGuide={() => open('guide')}
+          onGuide={(at) => {
+            setPage(at);
+            open('guide');
+          }}
           onOffer={askForLife}
         />
       ) : (

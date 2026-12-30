@@ -20,14 +20,15 @@ What is built, what is still to come and where it plugs into the code. How work 
 | What they said | What came of it |
 | --- | --- |
 | The interface is a “text information overload”, you do not know where to look | one thing speaks at a time, always in the same place below the belt, and everything else is a sign ([oberflaeche.md](oberflaeche.md), “One voice”) |
-| Why should I build a Storehouse? Does every building have the same worth, are some always skipped? | they were: the bots’ best town was three Tents, a garden and a Guardhouse. Now none is ballast, and where a building stands matters ([simulation.md](simulation.md), “What is a building worth?” and “Good neighbours”) |
-| Use the [catalogue of game mechanics](https://github.com/luisMDev/game-mechanics-skill) where it makes sense, but do not force any of it | three of its twenty: Synergy (good neighbours), Hard Counters (the cards say what is made for whom), So Close (the end of a lost journey shows how little was missing). Risk and reward, a closing space, telegraphed danger, instant retry, tension and release were there already |
+| Why should I build a Storehouse? Does every building have the same worth, are some always skipped? | they were: the bots’ best town was three Tents, a garden and a Guardhouse. Now none is ballast, and where a building stands matters ([simulation.md](simulation.md), “What is a building worth?” and “Good neighbors”) |
+| Use the [catalogue of game mechanics](https://github.com/luisMDev/game-mechanics-skill) where it makes sense, but do not force any of it | three of its twenty: Synergy (good neighbors), Hard Counters (the cards say what is made for whom), So Close (the end of a lost journey shows how little was missing). Risk and reward, a closing space, telegraphed danger, instant retry, tension and release were there already |
 
 **30 December 2026**, in the evening:
 
 | What they said | What came of it |
 | --- | --- |
 | When the Frost catches up, the beast should slowly freeze from behind, scream, and you should see its pain | rime creeps over the living beast, and its death by the cold is a scene of its own ([gefahren.md](gefahren.md#when-the-frost-has-the-beast)) |
+| The info on the title screen should be a real lexicon: every object, every kind of building, where to get what, with pictures, but short and to the point | the field guide with 84 pages in eight chapters, all of them linked to each other ([oberflaeche.md](oberflaeche.md#screens)) |
 
 ## What is there already
 
@@ -132,7 +133,7 @@ Suggested structure:
 
 ### Introduction to the game
 
-Done. Eight first steps (`web/src/ui/play/steps.ts`) accompany the first journey, only ever one at a time and with an arrow on what is to be pressed: gather, rest, walk on, a tent, scratch the beast, take travelers aboard, a guard. Whoever does something by themselves has learned it, and whoever knows the way sends them off with one click. Added to that are hints when the time has come (`Hints.tsx`), the short guide (`Guide.tsx`) and reasons on every display. The rules for this are in [oberflaeche.md](oberflaeche.md).
+Done. Eight first steps (`web/src/ui/play/steps.ts`) accompany the first journey, only ever one at a time and with an arrow on what is to be pressed: gather, rest, walk on, a tent, scratch the beast, take travelers aboard, a guard. Whoever does something by themselves has learned it, and whoever knows the way sends them off with one click. Added to that are hints when the time has come (`Hints.tsx`), the field guide (`Guide.tsx`) and reasons on every display. The rules for this are in [oberflaeche.md](oberflaeche.md).
 
 From the tests: newcomers learn best from the preview while building and from the numbers on the blows, and they miss what is only in the guide. Two tests play pupils who do only what the cards say, one at once and one taking plenty of time.
 

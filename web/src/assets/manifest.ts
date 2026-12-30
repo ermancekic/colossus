@@ -2414,6 +2414,47 @@ export const scenes = Object.fromEntries(
   ]),
 ) as Record<(typeof ENCOUNTERS)[number], SpriteSpec>;
 
+/**
+ * Plates of the field guide. Nobody has drawn them: they are what the game itself
+ * shows, cut out close up or made half as large (docs/grafikstil.md). They never come
+ * into the world and have colors of their own, so they are not in `ALL_SPRITES`.
+ */
+const PLATES = [
+  'meadow',
+  'highland',
+  'ruins',
+  'desert',
+  'fungal',
+  'sea',
+  'valley',
+  'night',
+  'evening',
+  'rain',
+  'storm',
+  'fog',
+  'sandstorm',
+  'frost',
+  'burn',
+  'stomp',
+  'toss',
+  'roar',
+  'shake',
+  'red',
+  'fight',
+  'gather',
+  'town',
+  'wyrm',
+  'herons',
+  'basket',
+] as const;
+export type PlateName = (typeof PLATES)[number];
+export const plates = Object.fromEntries(
+  PLATES.map((name) => [
+    name,
+    { file: `guide/${name}`, w: 372, h: 150, at: [0, 0] as const, fill: '#3b2b36', note: `The game itself: ${name}.` },
+  ]),
+) as Record<PlateName, SpriteSpec>;
+
 /** What stands by the wayside, seen in the world. Encounters without an own picture use the marker. */
 export const wayside = spec({
   marker: {

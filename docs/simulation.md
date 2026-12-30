@@ -60,7 +60,7 @@ The rules live only in the crate `colossus-sim`. This page explains how they wor
 
 **Every building has to be worth it.** Until 30 December 2026 the best town of all was three tents, a garden and a guardhouse: weight cost more than nearly any building gave. `colossus evolve` finds that out, see [Balancing](#balancing).
 
-### Good neighbours
+### Good neighbors
 
 Two buildings that stand side by side on the same boards, without a gap, may help each other. The table is in `tuning/bonds.rs`, who stands beside whom in `bonds.rs`. Nothing of it is saved, it follows from where the buildings stand.
 
@@ -565,7 +565,7 @@ What made the difference, in the order of its weight:
 
 - Up to 80% of what the beast carries gladly a load hardly tires it. Before that every house was paid for with strength from the first day on.
 - Whoever has a post in a garden, a kitchen or a lodge takes up arms when all are called. Before that every such post cost the town a defender, and nobody could see it.
-- Every building does something no other one does, and [some help whoever stands beside them](#good-neighbours).
+- Every building does something no other one does, and [some help whoever stands beside them](#good-neighbors).
 - **The yardstick was wrong as well.** With a Storehouse the careful player gathered food up to the roof and stood still for it. That alone cost some sixty points and looked as if the building were to blame. **Whoever measures something measures the yardstick first.**
 
 `colossus worth buildings 200` still tells what it costs the careful player to do without a building or to begin with it, and `colossus worth buildings 200 Garden` checks a single one.

@@ -106,7 +106,7 @@ export const BUILDING_ICONS: Record<BuildingKind, IconName> = {
 };
 
 /** Whoever would be glad to stand beside it, without a gap. */
-export function neighboursOf({ bonds }: Catalog, kind: BuildingKind): { bond: Bond; other: BuildingKind }[] {
+export function neighborsOf({ bonds }: Catalog, kind: BuildingKind): { bond: Bond; other: BuildingKind }[] {
   return bonds.flatMap(({ bond, helpers, helped }) => [
     ...(helpers.includes(kind) ? helped.map((other) => ({ bond, other })) : []),
     ...(helped.includes(kind) ? helpers.map((other) => ({ bond, other })) : []),

@@ -11,6 +11,7 @@ import {
   iconSheets,
   improvedArt,
   landExtras,
+  plates,
   red,
   scenes,
   sites,
@@ -251,7 +252,8 @@ test('every landscape with wood has both its groves, and no site has only one of
 });
 
 test('no file is unknown to the manifest', () => {
-  const known = new Set(ALL_SPRITES.flatMap(filesOf));
+  // The plates of the field guide are painted by the game itself, see guide.test.ts.
+  const known = new Set([...ALL_SPRITES, ...Object.values(plates)].flatMap(filesOf));
   const files = readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => `${entry.parentPath}/${entry.name}`.replaceAll('\\', '/').replaceAll('//', '/').slice(root.length));

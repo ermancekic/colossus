@@ -181,7 +181,7 @@ Everybody has a name, hunger, tiredness and spirits. They go to eat, sleep in th
 
 On top of that come the Blood Altar ([The Red Way](#the-red-way)) and four buildings for defense: Guardhouse, Archers' Nest, Ballista and Pitch Kettle ([gefahren.md](gefahren.md)).
 
-### Good neighbours
+### Good neighbors
 
 Decision of 30 December 2026, after the owner had asked why anybody should build a Storehouse. The bots knew the answer: nobody should. The best town of all was three tents, a garden and a guardhouse, because weight cost more than nearly any building gave. Since then
 
@@ -221,4 +221,4 @@ Decision of 26 December 2026: when the back is full, wood lies around and beds a
 
 ## What is still missing
 
-Other colossi with towns of their own. For now that is only an idea, and where it would plug in is in [etappen.md](etappen.md). Sound, a guided first journey and a short guide are in the game.
+Other colossi with towns of their own. For now that is only an idea, and where it would plug in is in [etappen.md](etappen.md). Sound, a guided first journey and a field guide are in the game.

@@ -32,7 +32,7 @@ All types are in `crates/sim/src/api.rs`, the frame format in `crates/sim/src/fr
 | out | `hud()` | JSON | five times per second and after commands |
 | out | `building(id)`, `resident(id)`, `site(id)`, `placement(kind, moving)`, `improvement(id)` | JSON | only when needed |
 | out | `book()` | JSON, the Book of Names | only when needed |
-| out | `catalog()` | JSON | once |
+| out | `catalog()` | JSON: what never changes, also for the field guide (`guide.rs`) | once |
 | both | `save()`, `Game.load(json)` | JSON text | when saving and loading |
 | out | `hash()` | text | in tests |
 
@@ -199,7 +199,7 @@ The water lies in front of the beast's legs, and how high it stands is all the i
 
 ### Adding something
 
-The type check or a test tells you what is missing. It goes fastest in this order:
+The type check or a test tells you what is missing, the page in the field guide included ([oberflaeche.md](oberflaeche.md#screens)). It goes fastest in this order:
 
 - **Land:** `Biome` in the simulation and `npm run wasm` · `land('<name>', …)` in the manifest and in `ALL_SPRITES` · an entry in `LANDS`, its night too · groves `grove-<name>-0` and `-1` under `sites`, or the name in `WITHOUT_WOOD` in `tests/unit/assets.test.ts` · an icon with the name of the land · a name in `i18n/en.ts` · its colors as a list `<name>` in `tests/fixtures/palettes.json`.
 - **Foe:** `FoeKind` · pictures under `foes` in the manifest · an entry in `FOE_LOOKS` · an icon with its name · texts in `i18n/en.ts`. A new action needs a mark in the picture or a stand-in in `acts`, otherwise it shows how it moves along (`usual`).
@@ -211,6 +211,7 @@ The type check or a test tells you what is missing. It goes fastest in this orde
 
 - React reads a store that is updated five times per second. Nothing in React runs per frame.
 - Selection, build mode and zoom are in `web/src/game/view-state.ts`, so that world and interface share them.
+- Pictures that every game needs are published to CSS at the start (`loadInterfaceArt` in `ui/art.ts`), those of the field guide only when it opens, chapter by chapter and only the animations it shows (`loadArt`).
 
 ## Saves
 

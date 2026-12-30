@@ -9,7 +9,7 @@ import { Icon, Sprite } from '../parts/Sprite';
 import { layout } from '../scale';
 import { walkButtons } from '../parts/walk';
 import { usePanelFocus } from './focus';
-import { BUILDING_ICONS, buildingKinds, coverOf, neighboursOf } from './tables';
+import { BUILDING_ICONS, buildingKinds, coverOf, neighborsOf } from './tables';
 
 type Group = 'live' | 'fight';
 /** What a town needs, and what keeps it alive when somebody comes for it. */
@@ -146,7 +146,7 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
 /** By their signs: beside whom it should stand, and whom it is made for. */
 function Friends({ kind }: { kind: BuildingKind }) {
   const { session } = useGame();
-  const friends = neighboursOf(session.catalog, kind);
+  const friends = neighborsOf(session.catalog, kind);
   const foes = session.catalog.counters.filter(({ by }) => by.includes(kind));
   if (friends.length + foes.length === 0) return null;
   return (

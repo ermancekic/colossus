@@ -92,6 +92,16 @@ The game lies in between. You squeeze a town onto a back that is far too short, 
       <b>Nothing is out of reach.</b> The Herons wade beside you and fish with long hooks in whatever stands highest. Sometimes they catch a person.
     </td>
   </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/bilder/readme/frozen.png" alt="The beast screams in a snowstorm. Its back and flanks have turned to blue ice, only the head is still alive" width="100%"><br>
+      <b>Do not let it catch up.</b> The Frost takes the beast from its tail to its muzzle, and it does not go quietly.
+    </td>
+    <td valign="top">
+      <img src="docs/bilder/readme/field-guide.png" alt="The field guide, an open book: on the left a list of all foes with small pictures, on the right the page of the Carrion Wyrm" width="100%"><br>
+      <b>Everything has its page.</b> The field guide knows what each building is good for, where to find what, and how to stop whoever comes after you.
+    </td>
+  </tr>
 </table>
 
 ## What you decide
@@ -153,7 +163,7 @@ You can set out without reading any of this. On your first journey a card says w
 | <kbd>B</kbd> <kbd>I</kbd> <kbd>P</kbd> <kbd>J</kbd> | Build, stores, people, what has happened |
 | Arrow keys, <kbd>Enter</kbd> | Choose a building, move it, put it down |
 | <kbd>N</kbd> | Sound off and on |
-| <kbd>Esc</kbd> <kbd>F1</kbd> | Back or menu, short guide |
+| <kbd>Esc</kbd> <kbd>F1</kbd> | Back or menu, field guide |
 
 ## Run it yourself
 
