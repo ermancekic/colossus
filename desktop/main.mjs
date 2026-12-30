@@ -19,6 +19,8 @@ const SAVES_MS = 600;
 
 // Without a usable graphics card the picture is slow, but there is one. Nobody else’s page is ever shown here.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
+// If the graphics card starts anew twice in a row, a browser blames the page and gives it no picture any more.
+app.commandLine.appendSwitch('disable-domain-blocking-for-3d-apis');
 // No name on the internet leads anywhere from here, whoever asks: the browser would like to fetch things for itself.
 app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 app.commandLine.appendSwitch('no-proxy-server');
@@ -82,7 +84,10 @@ function open() {
 
   const { webContents } = window;
   webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  webContents.on('will-navigate', (event) => event.preventDefault());
+  // Nowhere else, but the game may load itself anew.
+  webContents.on('will-navigate', (event) => {
+    if (event.url !== webContents.getURL()) event.preventDefault();
+  });
   webContents.on('before-input-event', (event, { type, key, alt, isAutoRepeat }) => {
     if (type !== 'keyDown' || isAutoRepeat || !window) return;
     if (key !== 'F11' && !(key === 'Enter' && alt)) return;
@@ -97,9 +102,13 @@ function open() {
     event.preventDefault();
     const { width, height } = window.getNormalBounds();
     const [maximized, fullScreen] = [window.isMaximized(), window.isFullScreen()];
-    writeFileSync(memory, JSON.stringify({ width, height, maximized, fullScreen }));
     window.hide();
     leaving = setTimeout(() => window?.close(), SAVES_MS);
+    try {
+      writeFileSync(memory, JSON.stringify({ width, height, maximized, fullScreen }));
+    } catch {
+      // A full disk is no reason to stay.
+    }
   });
   window.on('closed', () => (window = null));
   void window.loadURL(`${SCHEME}://game/index.html`);

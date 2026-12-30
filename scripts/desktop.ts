@@ -1,7 +1,7 @@
 /**
  * Tries a packed game: `node scripts/desktop.ts <folder> [picture.png]`. It has to
- * open, set out on a journey, save it when the window is closed, and find it again.
- * Speaks to the window the way the developer tools of a browser do, so that nothing
+ * open, set out on a journey, save it when the window is closed, find it again, and
+ * get over a graphics card that starts anew. Speaks to the window the way the developer tools of a browser do, so that nothing
  * about it is different from the game people download. Needs nothing installed.
  */
 import { spawn } from 'node:child_process';
@@ -16,9 +16,15 @@ if (!folder) throw new Error('Which folder? desktop/out/colossus-linux-x64, for 
 const program = join(resolve(folder), process.platform === 'win32' ? 'Colossus.exe' : 'colossus');
 const BEAST = 'Bramble';
 const PATIENCE_MS = 30_000;
+/** Of 255. The land has more than 120 at the start of a journey, and what is left without it 43 at most. */
+const LIT = 75;
+/** What PixiJS says about a card that goes while it is at work. The picture has to come back all the same. */
+const GONE = /^PixiJS Error: Could not (retrieve|initialize) shader/;
 // Nobody who tries it out writes into real saves.
 const home = mkdtempSync(join(tmpdir(), 'colossus-'));
 const errors: string[] = [];
+/** What the program itself has said, the graphics card with it. */
+let said = '';
 
 interface Reply {
   id?: number;
@@ -31,7 +37,7 @@ interface Reply {
 async function open() {
   const started = performance.now();
   const game = spawn(program, [`--user-data-dir=${home}`, '--remote-debugging-port=0'], { stdio: 'pipe' });
-  let said = '';
+  said = '';
   const port = await new Promise<string>((found, failed) => {
     game.stderr.on('data', (words) => {
       said += words;
@@ -74,6 +80,20 @@ async function open() {
   const window = {
     run,
     send,
+    /** Waits until there is land behind the words, lit by the sun: without its picture the window is as dark as ink. */
+    look: () =>
+      until('land in the picture', async () => {
+        const { data } = await send('Page.captureScreenshot');
+        return run(`(async () => {
+          const picture = await createImageBitmap(await (await fetch('data:image/png;base64,${data}')).blob());
+          const context = new OffscreenCanvas(1, 1).getContext('2d');
+          const [width, height] = [picture.width / 5, picture.height / 5];
+          context.imageSmoothingQuality = 'high';
+          context.drawImage(picture, 1.5 * width, 3 * height, width, height, 0, 0, 1, 1);
+          const lit = Math.max(...context.getImageData(0, 0, 1, 1).data.slice(0, 3)) > ${LIT};
+          return lit && !document.querySelector('dialog[open]');
+        })()`);
+      }),
     /** Waits for a button with these words and presses it. */
     press: async (words: string) => {
       const button = `[...document.querySelectorAll('button')].findLast((one) => (one.ariaLabel ?? one.innerText).trim() === ${JSON.stringify(words)})`;
@@ -103,7 +123,8 @@ async function open() {
 
 async function until<T>(what: string, look: () => Promise<T | undefined | false>): Promise<T> {
   for (const end = performance.now() + PATIENCE_MS; performance.now() < end; await wait(200)) {
-    const found = await look();
+    // Between two pages there is nobody to ask.
+    const found = await look().catch(() => undefined);
     if (found) return found;
   }
   throw new Error(`There is no ${what}.`);
@@ -121,14 +142,16 @@ try {
   await game.run(`document.querySelector('dialog input').select()`);
   await game.send('Input.insertText', { text: BEAST });
   await game.press('Set out');
-  await game.sees('Any key to begin');
-  await game.run(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))`);
   await game.sees(`Look at ${BEAST}`);
+  // Ends the flight down from the clouds. There is none where the system asks for less motion, on a Windows server for example.
+  await game.run(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))`);
   await wait(4_000);
   if (picture) {
     const { data } = await game.send('Page.captureScreenshot');
     writeFileSync(picture, Buffer.from(data, 'base64'));
   }
+  await game.look();
+  console.log('✓ the land is in the picture');
   await game.press('Menu (Esc)');
   await game.press('Quit');
   await game.gone();
@@ -138,10 +161,27 @@ try {
   await game.press(`Continue with ${BEAST}`);
   await game.sees(`Look at ${BEAST}`);
   console.log('✓ the journey goes on where it was left');
+
+  await game.look();
+  await game.send('Browser.crashGpuProcess');
+  await wait(3_000);
+  await game.look();
+  console.log('✓ the picture comes back when the graphics card has started anew');
+
+  await game.run(`window.before = true; setTimeout(() => location.reload())`);
+  await until('new page', async () => (await game!.run('window.before')) !== true);
+  await game.press(`Continue with ${BEAST}`);
+  await game.sees(`Look at ${BEAST}`);
+  console.log('✓ it can be loaded anew');
   // This time like the cross in the corner of the window.
   void game.send('Page.close').catch(() => {});
   await game.gone();
-  if (errors.length > 0) throw new Error(`The game complained:\n${errors.join('\n')}`);
+  const complaints = errors.filter((words) => !GONE.test(words));
+  if (complaints.length > 0) throw new Error(`The game complained:\n${complaints.join('\n')}`);
+} catch (error) {
+  const words = said.split('\n').filter((line) => /gpu/i.test(line));
+  console.error(['Of the graphics card the program said:', ...words.slice(-20)].join('\n'));
+  throw error;
 } finally {
   game?.kill();
   rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
