@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { DECK_HEIGHT, artOf } from '../../assets/manifest';
+import { DECK_HEIGHT, artOf, sheetOf } from '../../assets/manifest';
 import type { BuildingKind, Hud, Placement, Spot } from '../../generated/types';
 import type { Placing } from '../../game/view-state';
 import type { GameSession } from '../../sim/contract';
@@ -17,6 +17,9 @@ const PLANKS = DECK_HEIGHT - 6;
 const FREE = 0xfff3cf;
 /** Ground that is free glows like straw, which stands out from moss as well as from the sky. */
 const GLOW = 0xf7bd4a;
+/** Beside somebody who helps it, or whom it helps, the ground is as green as fresh moss. */
+const FRIENDLY = 0xe4f0a0;
+const FRIENDLY_GLOW = 0x7fbf4a;
 const BLOCKED = 0x7a2439;
 const CHOSEN = 0xf7b733;
 /** Room that would be lost beside the building. */
@@ -27,6 +30,10 @@ const GHOST_BLOCKED = 0xe8785a;
 const PLOT = 10;
 const PEG = 13;
 const PULSE_MS = 1500;
+/** One at each end. */
+const MOST_NEIGHBOURS = 2;
+/** So high above the ground the hearts are. */
+const HEART_ABOVE = 22;
 
 interface Mark {
   /** What rises above the ground, the line at its foot and the shadow below that. */
@@ -56,6 +63,10 @@ export class PlacingGhost {
   readonly #columns: number;
   /** Every column of every level: whether the building could cover it. */
   #free: readonly (readonly boolean[])[] = [];
+  /** The same for ground where it would have a good neighbour. */
+  #friendly: readonly (readonly boolean[])[] = [];
+  /** One heart on each wall between good neighbours. */
+  readonly #hearts: readonly Sprite[];
   readonly #reach: Reach;
   #pulse = 0;
   /** Only on the back itself, whatever height the mouse has. */
@@ -88,6 +99,12 @@ export class PlacingGhost {
     this.#reach = new Reach(scene);
     this.#ghost.anchor.set(0.5, 1);
     this.#box.addChild(this.#ghost);
+    const heart = scene.textures.tag(sheetOf('health'), 'health')[0]!;
+    this.#hearts = Array.from({ length: MOST_NEIGHBOURS }, () => {
+      const sprite = this.#box.addChild(new Sprite(heart));
+      sprite.anchor.set(0.5, 1);
+      return sprite;
+    });
     scene.layers.aboveTown.addChild(this.#box);
   }
 
@@ -154,9 +171,11 @@ export class PlacingGhost {
     this.#width = width;
     this.#groundOnly = ground_only;
     const levels = this.#marks.length / this.#columns;
-    this.#free = Array.from({ length: levels }, (_, level) =>
-      freeColumns(this.#placement!.spots, this.#columns, level, width),
-    );
+    const { spots } = this.#placement;
+    const columnsOf = (some: readonly Spot[]) =>
+      Array.from({ length: levels }, (_, level) => freeColumns(some, this.#columns, level, width));
+    this.#free = columnsOf(spots);
+    this.#friendly = columnsOf(spots.filter(({ bonds }) => bonds.length > 0));
     const grade = moving === undefined ? 0 : (this.#town.get(moving)?.grade ?? 0);
     this.#ghost.texture = this.#scene.textures.one(artOf(kind, grade));
   }
@@ -224,7 +243,8 @@ export class PlacingGhost {
       const wide = free || under;
       const length = wide ? column : 4;
       const from = x + (column - length) / 2;
-      const tint = under ? (fits ? CHOSEN : BLOCKED) : spare ? WASTED : wide ? FREE : BLOCKED;
+      const open = this.#friendly[level]![col] ? FRIENDLY : FREE;
+      const tint = under ? (fits ? CHOSEN : BLOCKED) : spare ? WASTED : wide ? open : BLOCKED;
       line.setSize(length, under ? 3 : 2);
       line.position.set(from, y);
       line.tint = tint;
@@ -232,7 +252,7 @@ export class PlacingGhost {
       edge.position.set(from, y + line.height);
       plot.setSize(column - 1, PLOT);
       plot.position.set(x, y - PLOT);
-      plot.tint = tint === FREE ? GLOW : tint;
+      plot.tint = tint === FREE ? GLOW : tint === FRIENDLY ? FRIENDLY_GLOW : tint;
       plot.alpha = under || spare ? 0.7 : glow;
       lid.setSize(column, 1);
       lid.position.set(x, y - PLOT);
@@ -250,9 +270,27 @@ export class PlacingGhost {
     }
   }
 
+  /** A heart beats on every wall that it would share with a good neighbour. */
+  #greet(spot: Spot | null): void {
+    const walls = new Set<number>();
+    for (const { with: id } of (!spot?.blocked && spot?.bonds) || []) {
+      const other = this.#town.get(id);
+      if (other) walls.add(other.col < spot!.col ? spot!.col : spot!.col + this.#width);
+    }
+    const at = [...walls];
+    this.#hearts.forEach((heart, i) => {
+      heart.visible = i < at.length;
+      if (!heart.visible) return;
+      const x = this.#town.left(at[i]!);
+      const y = spot!.level ? this.#town.floor(x) : this.#scene.back.surface(x);
+      heart.position.set(x, y - HEART_ABOVE - Math.round(2 * Math.sin(this.#pulse * 2 * Math.PI)));
+    });
+  }
+
   #show(spot: Spot | null, moment: Moment): void {
     const ghost = this.#ghost;
     ghost.visible = spot !== null;
+    this.#greet(spot);
     if (!spot) return;
     this.#refused = approach(this.#refused, 0, moment.realDt / 400);
     const x = this.#town.left(spot.col + this.#width / 2);

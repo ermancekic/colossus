@@ -40,6 +40,7 @@ const LOOKS: Record<Kind, Look | null> = {
   stores_full: { icon: 'weight', tone: 'bad', alert: 'stores_full' },
   site_empty: { icon: 'info', tone: 'plain', trivial: true },
   building_done: { icon: 'check', tone: 'good' },
+  bonded: { icon: 'health', tone: 'good', own: true },
   building_improved: { icon: 'check', tone: 'good' },
   building_damaged: { icon: 'repair', tone: 'bad' },
   building_repaired: { icon: 'repair', tone: 'good', trivial: true },
@@ -551,6 +552,7 @@ export function subjectOf({ events }: Message): Selection | null {
   if (!event) return null;
   switch (event.ev) {
     case 'building_done':
+    case 'bonded':
     case 'building_improved':
     case 'building_damaged':
     case 'building_repaired':

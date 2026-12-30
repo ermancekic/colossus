@@ -7,7 +7,8 @@
 
 use crate::Sim;
 use crate::api::{
-    BeastMotion, BuildingKind, DayPart, Doing, Encounter, Event, Good, Grudge, Job, Loss, Place, SkyPower, Thought,
+    BeastMotion, Bond, BuildingKind, DayPart, Doing, Encounter, Event, Good, Grudge, Job, Loss, Place, SkyPower,
+    Thought,
 };
 use crate::beast::{share, way};
 use crate::illness::Illness;
@@ -825,9 +826,9 @@ impl Sim {
         person.face(center);
         person.doing = Doing::Eat;
         if left == EAT_TICKS {
-            let food = self.stores.take(Good::Food, MEAL);
-            let value = if warm { MEAL_COOKED } else { MEAL_VALUE };
-            person.fed = (person.fed + value / MEAL * food).min(FULL);
+            let meal = if warm { MEAL_COOKED } else { MEAL };
+            let food = self.stores.take(Good::Food, meal);
+            person.fed = (person.fed + MEAL_VALUE / meal * food).min(FULL);
             person.cooked = warm;
             self.record.eaten_by_people += food;
             if food == 0 {
@@ -854,7 +855,12 @@ impl Sim {
             person.place = Place::Inside;
         }
         person.doing = Doing::Sleep;
-        person.rest += if bed { SLEEP_BED } else { SLEEP_FIRE };
+        let warm = at.is_some_and(|home| self.town.is_helped(home, Bond::Warm));
+        person.rest += match bed {
+            true if warm => share(SLEEP_BED, WARM_SLEEP),
+            true => SLEEP_BED,
+            false => SLEEP_FIRE,
+        };
         if person.rest >= if bed { FULL } else { SLEEP_FIRE_UNTIL } {
             person.rest = person.rest.min(FULL);
             person.act = Act::Stand { left: 0 };

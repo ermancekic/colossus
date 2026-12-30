@@ -32,6 +32,14 @@ fn told(name: &str, group: &Group) {
     );
 }
 
+/// How everybody fares, for a quick look after a number has changed.
+pub fn styles(games: usize) -> Result<(), Box<dyn Error>> {
+    for group in play(&STYLES.map(Style::Planned), games, false)? {
+        told(group.style.name(), &group);
+    }
+    Ok(())
+}
+
 /// The careful player without one kind of building, and with one more of it
 /// right from the start. Then the same who improves nothing, one kind of it only,
 /// or everything else.

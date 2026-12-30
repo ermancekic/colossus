@@ -10,6 +10,7 @@ pub mod api;
 mod battle;
 mod beast;
 mod blows;
+mod bonds;
 mod climate;
 mod defense;
 mod fire;

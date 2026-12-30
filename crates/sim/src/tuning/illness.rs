@@ -87,7 +87,7 @@ pub const BESIDE_BED: i32 = 48_000;
 /// Who goes alone: with a fever above this and spirit below that, so many ticks
 /// after they have folded their blanket.
 pub const FOLDS_FROM: i32 = 800_000;
-pub const FOLDS_BELOW: i32 = 450_000;
+pub const FOLDS_BELOW: i32 = 540_000;
 pub const FOLDED_TICKS: u32 = 200;
 /// How far ahead we meet them again, about one leg and a half, how much road there
 /// must be behind that, and how many of them are alive then, permille.

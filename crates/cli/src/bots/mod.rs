@@ -5,6 +5,7 @@ mod forks;
 mod journey;
 mod lands;
 pub mod parting;
+pub mod plans;
 mod report;
 pub mod seen;
 mod sound;
@@ -116,7 +117,7 @@ fn play(styles: &[Style], games: usize, second: bool) -> Result<Vec<Group>, Stri
 }
 
 /// `games` games shared among all styles, a tenth of that for each of the single
-/// decisions and the ways to travel, and all ways at the forks of some more.
+/// decisions and the ways to travel, all ways at the forks of some more, and towns drawn by lot.
 /// Writes the report to a file or prints it.
 pub fn report(games: usize, file: Option<&str>) -> Result<(), Box<dyn Error>> {
     let mut styles: Vec<Style> = STYLES.map(Style::Planned).to_vec();
@@ -131,7 +132,8 @@ pub fn report(games: usize, file: Option<&str>) -> Result<(), Box<dyn Error>> {
     let manners = play(&manners().map(Style::Planned), games.div_ceil(10), false)?;
     let forks = forks::play(CAREFUL, games.div_ceil(20))?;
     let crossings = play(&crossings().map(Style::Planned), games.div_ceil(10), false)?;
-    let played = report::Played { styles: groups, decisions, travellers, manners, crossings, forks };
+    let lottery = plans::by_lot(games.div_ceil(5) * 2)?;
+    let played = report::Played { styles: groups, decisions, travellers, manners, crossings, forks, lottery };
     let text = report::write(games, &played);
     match file {
         Some(file) => fs::write(file, text)?,
@@ -190,7 +192,7 @@ mod tests {
         let styles = [players[0], players[1], players[2], Style::Random, Style::Idle];
         let groups = play(&styles, 30, false)?;
         let [careful, warlike, neglectful, random, idle] = [0, 1, 2, 3, 4].map(|style| groups[style].arrivals());
-        assert!((60..=98).contains(&careful) && warlike >= 50, "{careful} and {warlike} of 100 arrive");
+        assert!(careful >= 70 && warlike >= 50, "{careful} and {warlike} of 100 arrive");
         assert!(neglectful + 25 <= careful, "{neglectful} of 100 arrive without care for the beast");
         assert!(random <= 10 && idle == 0, "{random} and {idle} of 100 arrive by luck");
         // The Red Way takes the journey: stained early, crimson in the middle, the

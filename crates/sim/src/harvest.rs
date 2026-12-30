@@ -2,8 +2,9 @@
 
 use crate::Sim;
 use crate::api::{
-    Absence, BeastMotion, Chance, Doing, Event, Good, Hindrance, Loss, Place, Reject, SiteKind, SkyPower, Wish,
+    Absence, BeastMotion, Bond, Chance, Doing, Event, Good, Hindrance, Loss, Place, Reject, SiteKind, SkyPower, Wish,
 };
+use crate::beast::share;
 use crate::foes::Foe;
 use crate::people::{Act, Resident};
 use crate::route::{FrostStage, Site};
@@ -24,6 +25,21 @@ impl Site {
 }
 
 impl Sim {
+    /// Gatherers climb down when a site is this close ahead of their rope.
+    pub(crate) fn reach_ahead(&self) -> i32 {
+        REACH_AHEAD + if self.town.scout_at_work() { SCOUT_AHEAD } else { 0 }
+    }
+
+    /// How fast hands are filled where a scout tells them what lies where, permille.
+    fn nimble(&self) -> i32 {
+        if self.town.scout_at_work() { SCOUT_PICKS } else { 1_000 }
+    }
+
+    /// Pieces that somebody who works here carries up at once beyond the usual.
+    fn hoisted(&self, job: Option<u32>) -> i32 {
+        if job.is_some_and(|lift| self.town.is_helped(lift, Bond::Hoist)) { HOIST_MORE } else { 0 }
+    }
+
     /// How fast anybody gets on along a rope that is as wet as it is now. Whoever
     /// is sent down has to be promised the same time that it takes.
     pub(crate) fn on_rope(&self, usual: i32) -> i32 {
@@ -34,7 +50,7 @@ impl Sim {
     /// `ahead`: the site seen from the rope now, `speed`: of the beast,
     /// `work`: ticks needed at the site.
     pub(crate) fn within_reach(&self, ahead: i32, speed: i32, work: i32, tackle: &Tackle) -> bool {
-        if ahead > REACH_AHEAD {
+        if ahead > self.reach_ahead() {
             return false;
         }
         let gap = ahead - speed * (1_000 / self.on_rope(tackle.down));
@@ -78,7 +94,7 @@ impl Sim {
     /// Whether anybody could climb down in time at this speed.
     fn someone_keeps_up(&self, work: i32) -> bool {
         let speed = self.expected_speed();
-        self.town.ropes().any(|(lift, _)| self.within_reach(REACH_AHEAD, speed, work, self.town.tackle(lift)))
+        self.town.ropes().any(|(lift, _)| self.within_reach(self.reach_ahead(), speed, work, self.town.tackle(lift)))
     }
 
     /// Whether it is worth climbing down for a site now, soon, or never again.
@@ -88,7 +104,7 @@ impl Sim {
             Chance::Gone
         } else if self.in_reach(site) {
             Chance::Now
-        } else if self.town.ropes().any(|(_, rope)| from(rope) > REACH_AHEAD) {
+        } else if self.town.ropes().any(|(_, rope)| from(rope) > self.reach_ahead()) {
             Chance::Coming
         } else if self.some_rope_reaches(site.x - self.beast.x, 0, site.work()) {
             Chance::Late
@@ -103,7 +119,7 @@ impl Sim {
         if speed == 0 || self.chance(site) != Chance::Coming {
             return None;
         }
-        let away = |(_, rope): (u32, i32)| site.x - self.beast.x - rope - REACH_AHEAD;
+        let away = |(_, rope): (u32, i32)| site.x - self.beast.x - rope - self.reach_ahead();
         let nearest = self.town.ropes().map(away).filter(|away| *away > 0).min()?;
         Some((nearest / speed + 1).cast_unsigned())
     }
@@ -460,7 +476,7 @@ impl Sim {
             return;
         }
         let ahead = place.map(|site| site.x - self.beast.x - rope);
-        if ahead.is_some_and(|ahead| ahead > REACH_AHEAD) {
+        if ahead.is_some_and(|ahead| ahead > self.reach_ahead()) {
             // The beast has stopped on the way there: waits with the rope at hand.
             return;
         }
@@ -550,7 +566,8 @@ impl Sim {
             }
             return;
         }
-        let effort = self.effort(person);
+        let effort = share(self.effort(person), self.nimble());
+        let more = self.hoisted(person.job);
         let found = self.route.site_mut(id).map(|site| (site.kind.spec(), site));
         let Some((&SiteSpec { good: Some(good), hand, pick, .. }, site)) = found else {
             person.act = Act::Home;
@@ -571,7 +588,7 @@ impl Sim {
                 self.events.push(Event::SiteEmpty { site: id });
             }
         }
-        if site_done(self.route.site(id)) || carried + 1 >= hand {
+        if site_done(self.route.site(id)) || carried + 1 >= hand + more {
             person.act = Act::Home;
         }
     }

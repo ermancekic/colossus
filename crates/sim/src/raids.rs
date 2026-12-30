@@ -605,8 +605,9 @@ impl Sim {
     fn tempting(&self, x: i32) -> i32 {
         let near = |building: &&Building| building.done() && (building.center() - x).abs() < TEMPTS;
         let worth = |building: &Building| match building.kind {
-            BuildingKind::Hearth | BuildingKind::Store => 45,
-            BuildingKind::Guardhouse => -35,
+            BuildingKind::Hearth => TEMPTING_HEARTH,
+            BuildingKind::Store => TEMPTING_STORE,
+            BuildingKind::Guardhouse => TEMPTING_GUARDS,
             _ => 0,
         };
         self.town.buildings.iter().filter(near).map(worth).sum()

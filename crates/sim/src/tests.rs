@@ -1,5 +1,6 @@
 //! One test per rule that players rely on.
 
+mod bonds;
 mod desert;
 mod fever;
 mod fungal;
@@ -386,7 +387,8 @@ fn building_costs_goods_and_needs_free_hands() {
     let refused = sim.apply(&Command::Build { kind: BuildingKind::House, col: 0, level: 0 });
     assert_eq!(refused, Ok(()));
     let refused = sim.apply(&Command::Build { kind: BuildingKind::House, col: 17, level: 0 });
-    assert!(matches!(refused, Err(Reject::NotEnough { missing: [12, 2, 0, 0] })), "{refused:?}");
+    // With a Storehouse, where nothing is wasted.
+    assert!(matches!(refused, Err(Reject::NotEnough { missing: [4, 0, 0, 0] })), "{refused:?}");
 }
 
 #[test]
@@ -656,8 +658,9 @@ fn a_kitchen_on_a_small_deck_feeds_everybody() {
         (person.fed, person.rest, person.cooked) = (300_000, FULL, false);
     }
     run(&mut sim, 500);
-    let served = sim.people.iter().filter(|person| person.cooked && person.fed > 700_000).count();
+    let served = sim.people.iter().filter(|person| person.cooked && person.fed > 600_000).count();
     assert_eq!(served, sim.people.len());
+    assert_eq!(sim.stores.amounts[2], 100 - MEAL_COOKED * served as i32);
 }
 
 #[test]
@@ -1060,7 +1063,7 @@ fn an_offered_life_helps_in_three_ways() {
         let walked = sim.tick.cast_signed();
         match boon {
             Boon::Calm => assert!(sim.beast.anger == 0 && sim.red.calm > 0),
-            Boon::Warmth => assert!(sim.route.frost_x < frost + walked * 1_400 - WARMTH_REACH),
+            Boon::Warmth => assert!(sim.route.frost_x < frost + walked * (FROST_SPEED + 100) - WARMTH_REACH),
             Boon::Flesh => assert!(sim.beast.health > 640_000 && sim.beast.satiety > 600_000),
         }
     }

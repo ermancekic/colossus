@@ -92,10 +92,10 @@ fn waves(events: &[Event]) -> Vec<(u32, Goods, u32, usize)> {
 
 #[test]
 fn a_mark_tells_what_passes_when_we_get_there_and_the_ebb_raises_it() {
-    let mut sim = sea(600, 400);
+    let mut sim = sea(600, 250);
     let told = deep(&sim);
     assert!(told.ticks.abs_diff(600_000 / sim.beast.speed.cast_unsigned()) <= 1);
-    assert_eq!(told.holds, 400 + ((told.ticks + 1) / EBB_TICKS).cast_signed());
+    assert_eq!(told.holds, 250 + ((told.ticks + 1) / EBB_TICKS).cast_signed());
     assert_eq!(told.over, load(&sim) - told.holds);
     // It is kept to the tick.
     let events = until(&mut sim, |event| matches!(event, Event::DeepBegins { .. }));
@@ -706,7 +706,7 @@ fn whoever_still_walks_away_down_there_does_not_sit_in_a_basket() {
 #[test]
 fn the_sea_carries_half_of_us_and_washes_the_red_off() {
     let mut sim = sea(5_000, 0);
-    sim.stores.amounts = [60, 120, 40, 5];
+    sim.stores.amounts = [60, 220, 40, 5];
     run(&mut sim, 1);
     let there = (sim.hud().load.tires, sim.strain(Pace::Steady));
     sim.route.leg.biome = Biome::Meadow;

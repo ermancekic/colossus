@@ -64,6 +64,8 @@ pub struct Story {
     pub temper: i32,
     pub lowest: i32,
     pub buildings: u32,
+    /// What was put up and at which tick, in order.
+    pub built: Vec<(BuildingKind, u32)>,
     /// What was improved, in order.
     pub improved: Vec<BuildingKind>,
     /// Load at the end, permille of what the beast carries gladly.
@@ -103,6 +105,11 @@ impl Story {
 
     pub fn fights(&self) -> u32 {
         self.raids + self.packs
+    }
+
+    /// The tick at which the first building of this kind was finished.
+    pub fn first(&self, kind: BuildingKind) -> Option<u32> {
+        self.built.iter().find(|(built, _)| *built == kind).map(|(_, tick)| *tick)
     }
 
     pub fn minutes(&self) -> f64 {
@@ -233,7 +240,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
     let mut blows = [Blow::default(); 4];
     let mut pitch = Pitch::default();
     let mut fires = 0;
-    let mut improved = Vec::new();
+    let (mut built, mut improved) = (Vec::new(), Vec::new());
     let mut stages = [None; 3];
     let (mut packs, mut wyrm, mut early, mut ill) = (0, false, 0, 0);
     let mut setbacks = Vec::new();
@@ -295,6 +302,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
                 }
                 Event::RaidEnds { .. } => pitch.settle(),
                 Event::RoadLit { .. } => fires += 1,
+                Event::BuildingDone { kind, .. } => built.push((kind, age)),
                 Event::BuildingImproved { kind, .. } => improved.push(kind),
                 Event::FellIll { .. } => ill += 1,
                 Event::EncounterOpens { .. } => {
@@ -354,6 +362,7 @@ fn travel(sim: &mut Sim, hands: &mut Hands) -> Story {
         temper: tempers.iter().sum::<i32>() / (tempers.len() as i32).max(1),
         load: hud.load.weight * 1_000 / hud.load.comfort,
         buildings: sim.building_ids().count() as u32,
+        built,
         improved,
         buildings_lost: newly(record.buildings_lost, before.buildings_lost),
         setbacks,

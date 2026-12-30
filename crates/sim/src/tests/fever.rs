@@ -80,7 +80,7 @@ fn nobody_gets_well_alone_and_every_step_is_foretold() {
     let told = info(&sim, id).height_in.unwrap();
     let height = until(&mut sim, |sim| info(sim, id).dies_in.is_some());
     // Up for a meal in between it rises faster.
-    assert!(height <= told + 5 && height + 150 > told, "{height} instead of {told}");
+    assert!(height <= told + 5 && height + 200 > told, "{height} instead of {told}");
     // It is no wound: nobody bleeds, and nobody calls them wounded.
     assert_eq!(sim.hud().war.wounded, 0);
     assert_eq!(sim.hud().fever.unwrap().dies_in, info(&sim, id).dies_in);

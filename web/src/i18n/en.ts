@@ -7,6 +7,7 @@ import type {
   BedToCome,
   Biome,
   BloomSource,
+  Bond,
   Boon,
   BuildingKind,
   BuildingSpec,
@@ -143,6 +144,18 @@ const improved: Partial<Record<BuildingKind, Better>> = {
     catch: 'Tar burns twice as fast.',
   },
 };
+
+/** How a building helps another that stands beside it. */
+const bonds = {
+  hoist: { name: 'The hoist', does: 'every load is bigger' },
+  bolts: { name: 'Bolts at hand', does: 'it loads faster' },
+  fresh: { name: 'Fresh from the bed', does: 'every harvest is bigger' },
+  herbs: { name: 'Between the beds', does: 'herbs grow there as well' },
+  embers: { name: 'Embers next door', does: 'the pitch is hot in half the time' },
+  warm: { name: 'Warm walls', does: 'whoever sleeps there is rested sooner' },
+  drill: { name: 'The war drum', does: 'the guards strike faster' },
+  spotter: { name: 'A pair of eyes', does: 'the archers miss half as often' },
+} satisfies Record<Bond, { name: string; does: string }>;
 
 /** Only what has been improved bears a name. */
 interface House {
@@ -366,6 +379,10 @@ const events: EventTexts = {
   site_empty: () => 'Nothing left to gather there.',
   building_placed: (list) => `Work begins: ${f.list(list.map((e) => buildings[e.kind]))}.`,
   building_done: (list) => `Finished: ${named(list)}.`,
+  bonded: (list) =>
+    list
+      .map((e) => `${buildings[e.kind]} and ${buildings[e.other]} are good neighbours: ${bonds[e.bond].does}.`)
+      .join(' '),
   building_improved: (list) => `${named(list)} ${list.length > 1 ? 'stand' : 'stands'}.`,
   building_damaged: (list) => `Damaged: ${buildingsOf(list)}.`,
   building_repaired: (list) => `Mended: ${buildingsOf(list)}.`,
@@ -845,6 +862,7 @@ export const t = {
 
   goods,
   buildings,
+  bonds,
   called,
   theHouse,
   lands,
@@ -875,14 +893,14 @@ export const t = {
   effects: {
     hearth: () => 'Food, warmth and company.',
     tent: (b) => `${many(b.beds, 'bed', 'beds')}. Light and quick to put up.`,
-    house: (b) => `${many(b.beds, 'bed', 'beds')} under a solid roof. Heavy.`,
-    store: (b) => `Room for ${f.number(b.storage)} more goods. Grows heavier with every sack.`,
+    house: (b) => `${many(b.beds, 'bed', 'beds')} behind thick walls. Wounds heal faster there.`,
+    store: (b) => `${f.number(b.storage)} more goods, at half their weight. Whatever we build costs a fifth less.`,
     lift: (b) => `${f.number(b.slots)} gatherers climb down here.`,
     garden: (b) => `${f.number(b.slots)} gardeners grow food, wherever it neither freezes nor burns.`,
-    kitchen: () => 'Warm meals last longer and lift the spirit.',
-    lodge: (b) => `${f.number(b.slots)} keepers feed, heal and calm the beast.`,
-    drum: () => 'The beat spares the strength of the beast.',
-    lookout: () => 'Sees sites and roads earlier, and what they hold.',
+    kitchen: () => 'Meals take 2 food instead of 3. The beast gets more out of its food, too.',
+    lodge: (b) => `${f.number(b.slots)} keepers feed, heal and calm the beast. It strikes a third more often.`,
+    drum: () => 'Spares the beast, makes fighters of us all, and calls one more from every camp.',
+    lookout: () => 'Sees farther. Gatherers are quicker, and no attack finds anybody outside.',
     deck: () => 'Carries a second level. The space below stays free.',
     altar: () => 'The beast is alive, so there is blood in it. Helps at once. Costs later.',
     guardhouse: (b) => `${f.number(b.slots)} guards with spears. They meet whoever climbs up.`,
@@ -1744,6 +1762,9 @@ export const t = {
     onHide: 'The altar must touch the hide.',
     choose: 'Find a spot on the back.',
     fits: 'It fits here.',
+    /** `other`: who stands there already. */
+    beside: (bond: Bond, other: House) => `Beside ${theHouse(other)}: ${bonds[bond].does}.`,
+    neighbours: 'Good neighbours',
     /** What its weight costs, compared with what the load costs already. */
     tires: (then: number, now: number) =>
       `The beast tires ${f.percent(then)} faster${now < 10 ? '' : ` (now ${f.percent(now)})`}.`,

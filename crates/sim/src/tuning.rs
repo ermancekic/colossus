@@ -4,6 +4,7 @@
 //! per tick. Stats of the beast and of people run from 0 to [`FULL`], shares
 //! are permille.
 
+mod bonds;
 mod desert;
 mod foes;
 mod fungal;
@@ -16,6 +17,7 @@ mod tales;
 mod upgrades;
 
 use crate::api::{BuildingKind, BuildingSpec, Good, Goods, Job, SiteKind};
+pub use bonds::*;
 pub use desert::*;
 pub use foes::*;
 pub use fungal::*;
@@ -72,8 +74,8 @@ pub const STEEP_SPEED_SHARE: i32 = 300;
 
 /// Every load costs strength and food. From the first on, permille of what it
 /// carries gladly, it costs so much more, permille, and half as much more food.
-pub const HEAVY_FROM: i32 = 700;
-pub const HEAVY_COSTS: i32 = 2_900;
+pub const HEAVY_FROM: i32 = 800;
+pub const HEAVY_COSTS: i32 = 5_500;
 
 /// Extra strain at full lean and at full cold, permille.
 /// With less strength than this it takes a few steps more and lies down.
@@ -81,7 +83,12 @@ pub const LAST_STEPS: i32 = 50_000;
 pub const LEAN_STRAIN: i32 = 900;
 pub const COLD_STRAIN: i32 = 300;
 /// Strain a drummer takes off, permille.
-pub const DRUM_RELIEF: i32 = 120;
+pub const DRUM_RELIEF: i32 = 150;
+/// Whoever is called to arms strikes home so much more often to the beat, permille.
+pub const DRUM_ARMS: i32 = 2_500;
+/// And from every camp that hears it one more comes along. It is heard from so far away, and
+/// they have to be there before we can see the camp.
+pub const DRUM_HEARD: (i32, i32) = (520_000, 950_000);
 
 /// Health lost per tick with an empty stomach, no strength, full overload and full cold.
 pub const HURT_HUNGER: i32 = 280;
@@ -231,10 +238,16 @@ pub const THROWN_BRACED: i32 = 10;
 // ------------------------------------------------------ weight and stores
 
 pub const GOODS_WEIGHT: Goods = [2, 3, 1, 1];
+/// What lies in a Storehouse is stacked flat and tied down. It presses with this part of its
+/// weight, permille.
+pub const STOWED: i32 = 500;
+/// Beams and nails are sorted there, and nothing is wasted: whatever we build costs so much
+/// less, permille.
+pub const THRIFT: i32 = 200;
 pub const PERSON_WEIGHT: i32 = 3;
 /// What a healthy beast carries without trouble, and the part of it, permille,
 /// that is left to a dying one.
-pub const COMFORT: i32 = 850;
+pub const COMFORT: i32 = 1_000;
 pub const COMFORT_SICK: i32 = 800;
 /// Where the people stand is averaged over about this many ticks: the beast
 /// does not mind that they walk about.
@@ -311,25 +324,25 @@ const fn spec(kind: BuildingKind, width: u8, cost: Goods, weight: i32, build_tic
 pub static BUILDINGS: [BuildingSpec; 16] = [
     BuildingSpec { storage: 140, ground_only: true, unique: true, ..spec(BuildingKind::Hearth, 3, [0; 4], 60, 100) },
     BuildingSpec { beds: 2, ..spec(BuildingKind::Tent, 2, [10, 0, 0, 0], 20, 150) },
-    BuildingSpec { beds: 5, ..spec(BuildingKind::House, 3, [18, 14, 0, 0], 80, 500) },
-    BuildingSpec { storage: 120, ..spec(BuildingKind::Store, 3, [16, 4, 0, 0], 35, 300) },
+    BuildingSpec { beds: 5, ..spec(BuildingKind::House, 3, [18, 14, 0, 0], 60, 500) },
+    BuildingSpec { storage: 120, ..spec(BuildingKind::Store, 3, [16, 4, 0, 0], 30, 300) },
     BuildingSpec {
         job: Some(Job::Gatherer),
         slots: 3,
         ground_only: true,
         ..spec(BuildingKind::Lift, 2, [14, 0, 0, 0], 25, 300)
     },
-    BuildingSpec { job: Some(Job::Gardener), slots: 2, ..spec(BuildingKind::Garden, 4, [14, 0, 0, 2], 60, 300) },
-    BuildingSpec { job: Some(Job::Cook), slots: 1, ..spec(BuildingKind::Kitchen, 3, [14, 10, 0, 0], 50, 400) },
-    BuildingSpec { job: Some(Job::Keeper), slots: 2, ..spec(BuildingKind::Lodge, 3, [16, 6, 0, 4], 40, 400) },
-    BuildingSpec { job: Some(Job::Drummer), slots: 1, ..spec(BuildingKind::Drum, 2, [12, 2, 0, 0], 30, 300) },
+    BuildingSpec { job: Some(Job::Gardener), slots: 2, ..spec(BuildingKind::Garden, 4, [14, 0, 0, 2], 50, 300) },
+    BuildingSpec { job: Some(Job::Cook), slots: 1, ..spec(BuildingKind::Kitchen, 3, [14, 6, 0, 0], 35, 400) },
+    BuildingSpec { job: Some(Job::Keeper), slots: 2, ..spec(BuildingKind::Lodge, 3, [16, 6, 0, 4], 35, 400) },
+    BuildingSpec { job: Some(Job::Drummer), slots: 1, ..spec(BuildingKind::Drum, 2, [12, 2, 0, 0], 25, 300) },
     BuildingSpec { job: Some(Job::Scout), slots: 1, ..spec(BuildingKind::Lookout, 2, [10, 0, 0, 0], 15, 200) },
     BuildingSpec { ground_only: true, ..spec(BuildingKind::Deck, 4, [16, 0, 0, 0], 25, 300) },
     BuildingSpec { ground_only: true, unique: true, ..spec(BuildingKind::Altar, 3, [12, 6, 0, 0], 55, 350) },
-    BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 52, 400) },
-    BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 48, 300) },
-    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 60, 450) },
-    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 60, 300) },
+    BuildingSpec { job: Some(Job::Guard), slots: 3, ..spec(BuildingKind::Guardhouse, 3, [16, 4, 0, 0], 50, 400) },
+    BuildingSpec { job: Some(Job::Bowman), slots: 2, ..spec(BuildingKind::Nest, 2, [16, 0, 0, 0], 45, 300) },
+    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Ballista, 3, [20, 12, 0, 0], 50, 450) },
+    BuildingSpec { job: Some(Job::Guard), slots: 1, ..spec(BuildingKind::Kettle, 2, [8, 8, 0, 0], 45, 300) },
 ];
 
 pub fn spec_of(kind: BuildingKind) -> &'static BuildingSpec {
@@ -415,10 +428,12 @@ pub const PEOPLE_TIRE: i32 = 280;
 /// Extra hunger and tiredness at full cold, permille.
 pub const PEOPLE_COLD: i32 = 800;
 pub const EAT_BELOW: i32 = 450_000;
-/// Meals: food, satiety from raw food and from the kitchen, duration.
+/// Meals: food, and as much from the pot of a cook, the satiety from either, duration.
 pub const MEAL: i32 = 3;
+pub const MEAL_COOKED: i32 = 2;
 pub const MEAL_VALUE: i32 = 500_000;
-pub const MEAL_COOKED: i32 = 750_000;
+/// The beast gets warm mash then, which fills it so much better, permille.
+pub const MASH: i32 = 1_250;
 pub const EAT_TICKS: i32 = 35;
 /// There is a warning when the food lasts for less than this.
 pub const FOOD_IS_LOW: u32 = 900;
@@ -496,6 +511,10 @@ impl SiteKind {
 pub const FROST_KEEPS: u32 = 60;
 /// Gatherers climb down when a site is this close ahead of their rope.
 pub const REACH_AHEAD: i32 = 340_000;
+/// With a scout who tells them where to run they set out so much earlier.
+pub const SCOUT_AHEAD: i32 = 110_000;
+/// And fill their hands so much faster, permille.
+pub const SCOUT_PICKS: i32 = 1_300;
 /// A building site that waits so long for hands is told.
 pub const NOBODY_BUILDS: u32 = 100;
 /// They get ready when it is this close.
@@ -563,7 +582,7 @@ pub const FROST_AGAIN: i32 = 5_200_000;
 /// far as there is room, and the beast is at least this well, permille.
 pub const VALLEY_STORES: Goods = [30, 10, 70, 8];
 pub const VALLEY_HEALS: i32 = 900;
-pub const FROST_SPEED: i32 = 1_300;
+pub const FROST_SPEED: i32 = 1_450;
 /// Gains 1 unit per second in this time.
 pub const FROST_FASTER_TICKS: u32 = 2_550;
 /// The town is warned when the frost needs less than this many ticks to the
@@ -576,7 +595,7 @@ pub const FROST_LETS_GO: i32 = 60_000;
 /// The frost never rolls further over the beast than this, so that haste can still save it.
 pub const FROST_OVERLAP: i32 = 150_000;
 /// The frost is this much faster on every further journey, permille.
-pub const FROST_HARDER: i32 = 50;
+pub const FROST_HARDER: i32 = 110;
 /// Whether it gains on the beast is averaged over about this many ticks, and
 /// a difference in speed below the second is neither gaining nor falling back.
 pub const FROST_TREND: i32 = 60;
@@ -673,7 +692,7 @@ pub const RED_HARDY: i32 = 250;
 pub const RED_STARES: (i32, i32) = (6, 22);
 /// Danger it draws per stage, permille, and how much of a big town's part of it
 /// even the smallest town gets.
-pub const RED_DRAWS: [i32; 4] = [1_000, 1_150, 1_300, 1_500];
+pub const RED_DRAWS: [i32; 4] = [1_000, 1_200, 1_400, 1_650];
 pub const RED_PREY: [i32; 4] = [0, 200, 500, 900];
 /// Stage 3: time between two demands for a life, and the warning.
 pub const CRAVING_TICKS: u32 = 700;
@@ -786,6 +805,8 @@ pub const LIFE_AWAKE: i32 = 45;
 pub const LIFE_ASLEEP: i32 = 260;
 pub const LIFE_FIRE: i32 = 320;
 pub const LIFE_BED: i32 = 640;
+/// Behind the thick walls of a House wounds heal so much faster, permille.
+pub const HOUSE_HEALS: i32 = 1_500;
 /// Kneeling of a keeper by the wounded, and what one herb does.
 pub const TEND_TICKS: i32 = 30;
 pub const HERB_LIFE: i32 = 340_000;
@@ -872,9 +893,9 @@ pub const ROAD_FIRE_ROOM: i32 = 9_000;
 
 /// Danger per leg of a journey. The first one is peaceful, and the last one is fought out
 /// before the gate.
-pub const DANGER: [i32; 8] = [0, 12, 25, 44, 68, 96, 131, 142];
+pub const DANGER: [i32; 8] = [0, 13, 30, 62, 112, 172, 246, 284];
 /// More on every further journey.
-pub const DANGER_HARDER: i32 = 6;
+pub const DANGER_HARDER: i32 = 34;
 /// And none of its legs is quieter than this one was, counting from 0.
 pub const CALMEST_AGAIN: u32 = 2;
 /// Part of the danger that a town of the first size draws, permille. One of
@@ -990,6 +1011,11 @@ pub const HARM_STAGGERS: i32 = 3;
 /// Where they climb, units from the centre, and how far stores draw them there.
 pub const CLIMBS: (i32, i32) = (-138, 138);
 pub const TEMPTS: i32 = 45_000;
+/// How much the fire, a Storehouse and the spears of a Guardhouse draw them, where chance alone
+/// makes up to 60 of a difference.
+pub const TEMPTING_HEARTH: i32 = 45;
+pub const TEMPTING_STORE: i32 = 20;
+pub const TEMPTING_GUARDS: i32 = -35;
 pub const REAVER_RUN: i32 = 3_900;
 pub const REAVER_WALK: i32 = 2_300;
 /// Winding up the hook, its flight, and climbing, permille of the flank per tick.
@@ -1130,6 +1156,10 @@ pub const WYRM_TRIUMPH: i32 = 100;
 pub const WYRM_MEAL: i32 = 350_000;
 
 // ------------------------------------------------------------- the blows
+
+/// A beast that keepers look after is ready for the next blow sooner, permille of the usual
+/// pause.
+pub const LODGE_BLOWS: i32 = 670;
 
 /// A toss: ticks until the horns hit and until the head is up again, strength
 /// it costs, pause, reach from the centre, harm, and how the lighter ones fly.

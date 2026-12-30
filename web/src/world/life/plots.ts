@@ -8,6 +8,8 @@ const NARROWEST = 2;
 const REACH = 2.5;
 /** Going up or down a whole storey is as far as so many columns. */
 const STOREY = 2;
+/** A place beside a good neighbour is nearer than it is, by so many columns: it clicks into place there. */
+const DRAWN = 0.7;
 
 /**
  * The free place closest to the mouse, `null` if there is none near it.
@@ -22,7 +24,7 @@ export function nearest(spots: readonly Spot[], wanted: number, storeys: number)
     if (spot.blocked || aside > REACH) continue;
     // Whatever is above the planks is up there, whatever is below them is down here.
     const away = spot.level > 0 ? Math.max(0, 1 - storeys) : Math.max(0, storeys - 1);
-    const far = aside + STOREY * away;
+    const far = aside + STOREY * away - (spot.bonds.length > 0 ? DRAWN : 0);
     if (far >= least) continue;
     least = far;
     found = spot;

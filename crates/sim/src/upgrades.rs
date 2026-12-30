@@ -92,11 +92,12 @@ impl Sim {
 
     pub(crate) fn improve(&mut self, id: u32) -> Result<(), Reject> {
         let next = self.may_improve(id)?;
-        let missing = self.stores.missing(next.cost);
+        let cost = self.costs(next.cost);
+        let missing = self.stores.missing(cost);
         if missing != [0; 4] {
             return Err(Reject::NotEnough { missing });
         }
-        self.stores.pay(next.cost);
+        self.stores.pay(cost);
         self.raise_scaffold(id);
         self.events.push(Event::BuildingPlaced { id, kind: next.kind });
         Ok(())
@@ -113,7 +114,8 @@ impl Sim {
 
     /// What improving a building takes and does. `None` if there is nothing better.
     pub fn improvement(&self, id: u32) -> Option<Improvement> {
-        let spec = self.town.get(id)?.next_grade()?;
+        let usual = self.town.get(id)?.next_grade()?;
+        let spec = BuildingSpec { cost: self.costs(usual.cost), ..usual.clone() };
         // On a copy it is simply done, so whatever is told here comes true.
         let mut then = self.clone();
         then.stores.amounts = self.stores.after(spec.cost);
@@ -122,8 +124,8 @@ impl Sim {
         let (balance, comfort) = (then.balance(), then.comfort());
         let load = balance.load(comfort);
         Some(Improvement {
-            spec: spec.clone(),
             missing: self.stores.missing(spec.cost),
+            spec,
             lean: balance.lean(comfort),
             load,
             tires: tires(self.felt(load)),

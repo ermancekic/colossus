@@ -1,7 +1,7 @@
 //! What both sides of a fight share: shots, hits and the slain.
 
 use crate::Sim;
-use crate::api::{Downfall, Event, FoeAct, FoeKind, Good, Grudge, Loss, Place, ShotKind, SkyPower};
+use crate::api::{Bond, Downfall, Event, FoeAct, FoeKind, Good, Grudge, Loss, Place, ShotKind, SkyPower};
 use crate::beast::share;
 use crate::foes::Aim;
 use crate::people::Resident;
@@ -57,7 +57,7 @@ impl Sim {
         let aimed = |chance: i32| self.climate().of(SkyPower::Aim, chance);
         let hits = match (kind, mark) {
             (ShotKind::Arrow, Mark::Person(_)) => aimed(self.between_the_ribs(ARCHER_HITS)),
-            (ShotKind::Arrow, Mark::Foe(id)) => aimed(self.bow_hits(id)),
+            (ShotKind::Arrow, Mark::Foe(id)) => aimed(self.bow_hits(id, from)),
             (ShotKind::Bolt, _) => aimed(BOLT_HITS),
             _ => 1_000,
         };
@@ -80,14 +80,17 @@ impl Sim {
     }
 
     /// Chance to aim well at a foe, permille: runners are hard to hit, and so is
-    /// whoever is small or careful.
-    fn bow_hits(&self, id: u32) -> i32 {
-        match self.war.foe(id) {
+    /// whoever is small or careful. `bowman` misses less with a scout beside the nest.
+    fn bow_hits(&self, id: u32, bowman: u32) -> i32 {
+        let hits = match self.war.foe(id) {
             Some(foe) if self.is_scout(foe) => BOW_HITS_QUICK,
             Some(foe) if foe.place == Place::Ground => foe.kind.spec().bow_hits,
             Some(_) => BOW_HITS,
             None => FoeKind::Hound.spec().bow_hits,
-        }
+        };
+        let nest = self.person(bowman).and_then(|person| person.job);
+        let told = nest.is_some_and(|nest| self.town.is_helped(nest, Bond::Spotter));
+        if told { 1_000 - share(1_000 - hits, SPOTTER_MISSES) } else { hits }
     }
 
     pub(crate) fn phase_shots(&mut self) {

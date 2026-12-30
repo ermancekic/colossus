@@ -102,7 +102,7 @@ fn heavy(load: i32) -> i32 {
 
 /// Strength a step costs under this load, permille.
 pub fn laden(load: i32) -> i32 {
-    700 + load * 6 / 10 + heavy(load)
+    800 + load * 3 / 10 + heavy(load)
 }
 
 /// How much faster it tires under this load than under a moderate one, permille.
@@ -665,7 +665,7 @@ impl Sim {
         if self.beast.feed_wait > 0 {
             return Err(Reject::NotYet { ticks: self.beast.feed_wait });
         }
-        let value = self.food_value();
+        let value = self.mash_value();
         let room = (FULL - self.beast.satiety) / value;
         let lies = self.beast.motion == BeastMotion::Exhausted;
         let treat = lies || self.beast.wish.is_some_and(|open| open.wish == Wish::Snack);

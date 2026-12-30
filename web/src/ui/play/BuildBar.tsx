@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { artOf } from '../../assets/manifest';
-import type { BuildingKind, BuildingSpec } from '../../generated/types';
+import { BUILDING_KIND, type BuildingKind, type BuildingSpec } from '../../generated/types';
 import { GOODS, t, type Goods } from '../../i18n';
 import { useGame, useHud } from '../game';
 import { useReadable, useUnfolding } from '../hooks';
@@ -9,7 +9,7 @@ import { Icon, Sprite } from '../parts/Sprite';
 import { layout } from '../scale';
 import { walkButtons } from '../parts/walk';
 import { usePanelFocus } from './focus';
-import { buildingKinds, coverOf } from './tables';
+import { BUILDING_ICONS, buildingKinds, coverOf, neighboursOf } from './tables';
 
 type Group = 'live' | 'fight';
 /** What a town needs, and what keeps it alive when somebody comes for it. */
@@ -41,6 +41,7 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
   useUnfolding();
   const beside = useReadable(layout).width >= ROOM_BESIDE;
   const stock = useHud((hud) => hud.stores.amounts);
+  const prices = useHud((hud) => hud.prices);
   const serial = useHud((hud) => hud.tick);
   // What a town can only have once is not offered again: the hearth, the altar.
   const specs = useMemo(() => {
@@ -51,7 +52,7 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
   const [group, setGroup] = useState<Group>('live');
   const [shown, setShown] = useState<BuildingKind>('tent');
   const spec = session.catalog.buildings.find((s) => s.kind === shown)!;
-  const missing = missingFor(spec, stock);
+  const missing = missingFor(prices[BUILDING_KIND.indexOf(shown)]!, stock);
   const { covers, room } = useMemo(() => {
     void serial;
     const { spots } = session.placement(shown);
@@ -90,9 +91,22 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
       </div>
       <div className={`cards ${group}`} onKeyDown={walkButtons}>
         {cards.map((s, i) => (
-          <Card key={s.kind} spec={s} stock={stock} first={i === 0} onShow={setShown} />
+          <Card
+            key={s.kind}
+            spec={s}
+            cost={prices[BUILDING_KIND.indexOf(s.kind)]!}
+            stock={stock}
+            first={i === 0}
+            onShow={setShown}
+          />
         ))}
-        <Card spec={altar} stock={stock} stands={stands} onShow={setShown} />
+        <Card
+          spec={altar}
+          cost={prices[BUILDING_KIND.indexOf('altar')]!}
+          stock={stock}
+          stands={stands}
+          onShow={setShown}
+        />
       </div>
       <div className="about">
         <p className="name">
@@ -108,6 +122,7 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
         </p>
         <p className="effect">{t.effects[shown](spec)}</p>
         {covers !== null && <p className="covers">{t.build.covers(covers)}</p>}
+        <Neighbours kind={shown} />
         {shown === 'altar' && stands ? (
           <p className="soft">{t.building.stands}</p>
         ) : (
@@ -128,8 +143,32 @@ export function BuildBar({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Beside whom it should stand, by their signs. */
+function Neighbours({ kind }: { kind: BuildingKind }) {
+  const { session } = useGame();
+  const friends = neighboursOf(session.catalog, kind);
+  if (friends.length === 0) return null;
+  return (
+    <p className="neighbours">
+      <Icon name="health" />
+      {friends.map(({ bond, other }) => (
+        <span
+          key={`${bond} ${other}`}
+          role="img"
+          aria-label={t.build.beside(bond, { kind: other, name: null })}
+          data-tip={`${t.build.neighbours}\n${t.build.beside(bond, { kind: other, name: null })}`}
+        >
+          <Icon name={BUILDING_ICONS[other]} />
+        </span>
+      ))}
+    </p>
+  );
+}
+
 interface CardProps {
   spec: BuildingSpec;
+  /** What it costs today. */
+  cost: Goods;
   stock: Goods;
   first?: boolean;
   /** There is only one of it, and it is there. */
@@ -137,10 +176,10 @@ interface CardProps {
   onShow: (kind: BuildingKind) => void;
 }
 
-function Card({ spec, stock, first, stands, onShow }: CardProps) {
+function Card({ spec, cost, stock, first, stands, onShow }: CardProps) {
   const { view } = useGame();
   const { kind } = spec;
-  const lacks = stands ? null : missingFor(spec, stock);
+  const lacks = stands ? null : missingFor(cost, stock);
   const off = lacks !== null || stands;
   return (
     <button
@@ -149,7 +188,7 @@ function Card({ spec, stock, first, stands, onShow }: CardProps) {
       data-first={first || undefined}
       data-teach={`card-${kind}`}
       aria-disabled={off || undefined}
-      aria-label={`${t.buildings[kind]}. ${t.effects[kind](spec)} ${t.format.goods(spec.cost, t.goods)}. ${t.build.weighs(spec.weight)}`}
+      aria-label={`${t.buildings[kind]}. ${t.effects[kind](spec)} ${t.format.goods(cost, t.goods)}. ${t.build.weighs(spec.weight)}`}
       onPointerEnter={() => onShow(kind)}
       onFocus={() => onShow(kind)}
       onClick={() => !off && view.placing.set({ kind, col: null, level: 0 })}
@@ -161,7 +200,7 @@ function Card({ spec, stock, first, stands, onShow }: CardProps) {
         <span>{t.buildings[kind]}</span>
         {GROUPS[kind] === 'fight' && <span className="soft">{t.build.crew(spec.slots, spec.job!)}</span>}
       </span>
-      <Cost cost={spec.cost} missing={lacks} />
+      <Cost cost={cost} missing={lacks} />
     </button>
   );
 }
@@ -175,8 +214,8 @@ export function BuildingPicture({ kind, grade = 0 }: { kind: BuildingKind; grade
   return <Sprite spec={spec} tag={GROUPS[kind] === 'fight' ? tags?.[0] : tags?.at(-1)} />;
 }
 
-function missingFor(spec: BuildingSpec, stock: Goods): Goods | null {
-  const missing = spec.cost.map((cost, i) => Math.max(0, cost - stock[i]!)) as Goods;
+function missingFor(price: Goods, stock: Goods): Goods | null {
+  const missing = price.map((cost, i) => Math.max(0, cost - stock[i]!)) as Goods;
   return missing.some((amount) => amount > 0) ? missing : null;
 }
 

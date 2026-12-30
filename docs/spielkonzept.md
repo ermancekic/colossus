@@ -169,17 +169,27 @@ Everybody has a name, hunger, tiredness and spirits. They go to eat, sleep in th
 | --- | --- |
 | Hearth | center, small store, food, company. Stands from the start |
 | Tent | 2 beds, light and cheap |
-| House | 5 beds, heavy, needs stone |
-| Storehouse | more storage, gets heavier with every sack |
+| House | 5 beds, needs stone. Wounds heal faster there |
+| Storehouse | more storage, what lies there weighs half, and everything we build gets cheaper |
 | Rope Lift | 3 gatherers climb down here. At the front they get there earlier, at the back they have longer |
 | Moss Garden | gives food slowly, but everywhere |
-| Cookhouse | meals last longer and lift the spirits |
-| Keepers' Lodge | keepers feed, heal and calm the beast |
-| Drum Tower | the beat spares its strength, hurrying annoys it less |
-| Lookout | shows sites and forks earlier and more precisely |
+| Cookhouse | meals take less food and lift the spirits, the beast gets more out of its food |
+| Keepers' Lodge | keepers feed, heal and calm the beast, and it strikes more often |
+| Drum Tower | the beat spares its strength, makes fighters of us all and calls one more from every camp |
+| Lookout | shows sites and forks earlier and more precisely, gatherers are quicker, and no attack finds anybody outside |
 | High Deck | second level |
 
 On top of that come the Blood Altar ([The Red Way](#the-red-way)) and four buildings for defense: Guardhouse, Archers' Nest, Ballista and Pitch Kettle ([gefahren.md](gefahren.md)).
+
+### Good neighbours
+
+Decision of 30 December 2026, after the owner had asked why anybody should build a Storehouse. The bots knew the answer: nobody should. The best town of all was three tents, a garden and a guardhouse, because weight cost more than nearly any building gave. Since then
+
+- a town up to four fifths of what the beast carries gladly is as good as free. Only what is above that tires it.
+- every building does something no other one does, and it is worth its place, its hands and its wood.
+- **where** a building stands matters. Some help whoever stands beside them, wall to wall: a Storehouse makes the loads of a Rope Lift bigger and winds up a Ballista faster, a Cookhouse gets more out of a garden, a Drum Tower drills the guards. So the town is a puzzle: who gets the two places by the fire?
+
+The rule behind it is as short as that on purpose: side by side on the same boards, and nothing else counts.
 
 ### Improvements
 

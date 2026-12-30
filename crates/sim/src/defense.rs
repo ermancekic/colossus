@@ -2,7 +2,7 @@
 //! their posts, free hands under arms, and everybody else in hiding.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Event, FoeKind, Job, Pace, Place, Reject, ShotKind};
+use crate::api::{BeastMotion, Bond, BuildingKind, Doing, Event, FoeKind, Job, Pace, Place, Reject, ShotKind};
 use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::{Act, Resident};
@@ -65,6 +65,12 @@ impl Sim {
         }
     }
 
+    /// On duty up on a tower, with boards on all sides: no arrow and no beak gets there.
+    pub(crate) fn is_behind_boards(&self, person: &Resident) -> bool {
+        let tower = matches!(self.post_of(person), Some(BuildingKind::Drum | BuildingKind::Lookout));
+        tower && person.doing == Doing::Work && matches!(person.act, Act::Work { .. })
+    }
+
     /// Guards and archers, also those at a kettle or a ballista.
     pub(crate) fn bears_arms(&self, person: &Resident) -> bool {
         matches!(self.job_of(person), Some(Job::Guard | Job::Bowman)) && !person.blooms()
@@ -121,7 +127,9 @@ impl Sim {
         let idle = person.act.leisure() && self.war.open_danger() && !self.famished(person);
         // From those who only want to put an arm around us nobody hides.
         let kind = self.war.aboard().all(|foe| foe.kind == FoeKind::Host);
-        if person.stands_outside() && !kind && (idle || self.war.aboard().any(near)) {
+        // A scout sees where it will be dangerous, and nobody waits until it is.
+        let told = self.town.scout_at_work() && self.war.open_danger() && !self.famished(person);
+        if person.stands_outside() && !kind && (idle || told || self.war.aboard().any(near)) {
             return Some(self.hiding_place(person));
         }
         None
@@ -204,7 +212,13 @@ impl Sim {
             return;
         }
         let guard = self.is_guard(person) || self.is_deserter(person.id);
-        let (hits, wait) = if guard { (GUARD_HITS, GUARD_WAIT) } else { (MILITIA_HITS, MILITIA_WAIT) };
+        let drilled = person.job.is_some_and(|post| self.town.is_helped(post, Bond::Drill));
+        let (hits, wait) = match guard {
+            true if drilled => (GUARD_HITS, GUARD_WAIT * 1_000 / DRILL_HASTE),
+            true => (GUARD_HITS, GUARD_WAIT),
+            false if self.town.drums() => (share(MILITIA_HITS, DRUM_ARMS), MILITIA_WAIT),
+            false => (MILITIA_HITS, MILITIA_WAIT),
+        };
         let hits = if self.is_scout(&foe) { share(hits, SCOUT_DODGES) } else { hits };
         person.act = Act::Fight { foe: id, left: wait + self.rng.range((0, 3)) };
         if person.on_back() {
@@ -283,8 +297,9 @@ impl Sim {
     /// The ballista is wound up all the time and spares its bolts for the big ones.
     pub(crate) fn man_ballista(&mut self, person: &mut Resident, at: u32) {
         let effort = self.effort(person);
+        let haste = if self.town.is_helped(at, Bond::Bolts) { BOLTS_HASTE } else { 1_000 };
         let Some(engine) = self.town.get_mut(at) else { return };
-        engine.growth = (engine.growth + share(FULL / BALLISTA_LOADS, effort)).min(FULL);
+        engine.growth = (engine.growth + share(share(FULL / BALLISTA_LOADS, effort), haste)).min(FULL);
         let (ready, center, height) =
             (engine.growth == FULL, engine.center(), i32::from(engine.level) * DECK_HEIGHT + BACK_HEIGHT);
         if !ready || self.weapons_rest() {
@@ -308,8 +323,9 @@ impl Sim {
     /// Pitch is heated until climbers hang below.
     pub(crate) fn man_kettle(&mut self, person: &Resident, at: u32) {
         let effort = self.effort(person);
+        let haste = if self.town.is_helped(at, Bond::Embers) { EMBERS_HASTE } else { 1_000 };
         if let Some(kettle) = self.town.get_mut(at) {
-            kettle.growth = (kettle.growth + share(FULL / KETTLE_HEATS, effort)).min(FULL);
+            kettle.growth = (kettle.growth + share(share(FULL / KETTLE_HEATS, effort), haste)).min(FULL);
         }
         self.pour_pitch(at);
     }

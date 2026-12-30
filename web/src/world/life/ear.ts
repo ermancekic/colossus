@@ -139,6 +139,7 @@ const HEARD: { readonly [K in Event['ev']]: Heard<OfKind<K>> | null } = {
   site_empty: SILENT,
   building_placed: there('town/place'),
   building_done: there('town/done'),
+  bonded: there('town/laugh', 0.5),
   building_improved: there('town/sign'),
   building_damaged: there('town/crack'),
   building_repaired: SILENT,

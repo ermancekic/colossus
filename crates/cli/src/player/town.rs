@@ -14,6 +14,8 @@ const NO_TIME_TO_IMPROVE: u32 = 900;
 const STRETCH: i32 = 60;
 /// Lean in permille from which on a balancing player moves a building.
 const CROOKED: i32 = 230;
+/// A good neighbour is worth so much lean, permille.
+const NEIGHBOUR: i32 = 80;
 
 impl Player {
     pub(super) fn mark_sites(&mut self, view: &View, todo: &mut Vec<Command>) {
@@ -54,11 +56,13 @@ impl Player {
         let hud = view.hud;
         if hud.alerts.iter().any(|alert| alert.code == AlertCode::NoBuilders) {
             let easy = [
+                BuildingKind::Drum,
                 BuildingKind::Lookout,
+                BuildingKind::Lodge,
                 BuildingKind::Garden,
+                BuildingKind::Kitchen,
                 BuildingKind::Ballista,
                 BuildingKind::Nest,
-                BuildingKind::Lodge,
                 BuildingKind::Lift,
             ];
             let spare = easy.iter().find_map(|kind| {
@@ -94,8 +98,10 @@ impl Player {
         let altar_waits = habits.altar != Altar::Never && number(BuildingKind::Altar) == 0;
         let altar_width = Sim::catalog().buildings[BuildingKind::Altar.index()].width;
         let altar = altar_waits.then(|| free_columns(&view.sim.placement(BuildingKind::Altar, None).spots));
-        // Whoever may join needs a bed first.
-        let crowded = hud.people.beds < hud.people.count + 1 && self.welcomes(view);
+        // Whoever may join needs a bed first, and that is not put up while they stand below.
+        let camps = hud.route.sites.iter().filter(|site| site.kind == SiteKind::Travellers && site.ahead > 0);
+        let guests = camps.map(|site| site.amount.cast_unsigned()).max().unwrap_or(0).max(1);
+        let crowded = hud.people.beds < hud.people.count + guests && self.welcomes(view);
         // Tents are quickly put up, but they take the room from everything else.
         let homes = [(BuildingKind::House, 9), (BuildingKind::Tent, 5)];
         let first = homes.iter().filter(|_| crowded);
@@ -124,7 +130,7 @@ impl Player {
                 continue;
             };
             // Saves up wood for the most important one.
-            if wood == 0 && view.stock(Good::Wood) >= spec.cost[Good::Wood.index()] + kept {
+            if wood == 0 && view.stock(Good::Wood) >= placement.cost[Good::Wood.index()] + kept {
                 todo.push(Command::Build { kind: *kind, col: spot.col, level: spot.level });
             }
             return;
@@ -174,18 +180,27 @@ impl Player {
     }
 
     fn pick_spot<'a>(&mut self, spots: &[&'a Spot]) -> Option<&'a Spot> {
+        let looks = self.random.chance(self.habits.town.neighbours);
+        let bonds = |spot: &Spot| if looks { spot.bonds.len() as i32 } else { 0 };
         match self.habits.town.spots {
-            Spots::Balanced => spots.iter().min_by_key(|spot| (spot.lean.abs() / 20, spot.level, spot.lean.abs())),
-            Spots::Anywhere => self.random.pick(spots),
-            Spots::InARow => spots.iter().min_by_key(|spot| (spot.level, spot.col)),
+            Spots::Balanced => spots.iter().copied().min_by_key(|spot| {
+                let lean = spot.lean.abs();
+                ((lean - NEIGHBOUR * bonds(spot)) / 20, spot.level, lean)
+            }),
+            Spots::Anywhere => {
+                let most = spots.iter().map(|spot| bonds(spot)).max()?;
+                let best: Vec<&Spot> = spots.iter().copied().filter(|spot| bonds(spot) == most).collect();
+                self.random.pick(&best).copied()
+            }
+            Spots::InARow => spots.iter().copied().min_by_key(|spot| (spot.level, spot.col)),
         }
-        .copied()
     }
 
     /// Straightens the load and throws away what nobody needs.
     pub(super) fn tidy_up(&mut self, view: &View, todo: &mut Vec<Command>) {
         let (hud, town) = (view.hud, &self.habits.town);
-        let reserve = (2 * view.people()).cast_unsigned() as u16;
+        // More than what makes them think of food only, or the keepers eat them into that.
+        let reserve = (4 * view.people()).cast_unsigned() as u16;
         if town.gathers == Gathering::Needed && hud.stores.reserve.abs_diff(reserve) > 5 {
             todo.push(Command::SetReserve { food: reserve });
         }
@@ -228,7 +243,7 @@ fn enough(hud: &Hud, good: Good) -> i32 {
     }
 }
 
-/// The move of one building that helps the balance most.
+/// The move of one building that helps the balance most, as far as it leaves no good neighbour.
 fn straighten(view: &View) -> Option<Command> {
     let now = view.hud.load.lean.abs();
     let movable = view
@@ -238,10 +253,11 @@ fn straighten(view: &View) -> Option<Command> {
     let best = movable
         .flat_map(|building| {
             let spots = view.sim.placement(building.kind, Some(building.id)).spots;
-            spots
-                .into_iter()
-                .filter(|spot| spot.blocked.is_none())
-                .map(move |spot| (spot.lean.abs(), building.id, spot))
+            let had = building.bonds.len() as i32;
+            spots.into_iter().filter(|spot| spot.blocked.is_none()).map(move |spot| {
+                let lost = had - spot.bonds.len() as i32;
+                (spot.lean.abs() + NEIGHBOUR * lost, building.id, spot)
+            })
         })
         .min_by_key(|(lean, id, spot)| (*lean, *id, spot.col, spot.level))?;
     let (lean, building, spot) = best;

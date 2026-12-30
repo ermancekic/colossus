@@ -3,6 +3,7 @@
 
 use super::forks::Fork;
 use super::journey::{Blow, MINUTE, Story};
+use super::plans::{self, Lottery};
 use super::seen::Seen;
 use super::{Group, lands};
 use crate::player::RED;
@@ -29,6 +30,13 @@ fn quantile(mut values: Vec<f64>, share: usize) -> f64 {
 pub fn mean(values: impl Iterator<Item = f64>) -> f64 {
     let (count, sum) = values.fold((0, 0.0), |(count, sum), value| (count + 1, sum + value));
     if count == 0 { 0.0 } else { sum / f64::from(count) }
+}
+
+/// Mean and its standard error.
+pub fn average(values: &[f64]) -> (f64, f64) {
+    let middle = mean(values.iter().copied());
+    let spread = mean(values.iter().map(|value| (value - middle).powi(2)));
+    (middle, (spread / values.len().max(1) as f64).sqrt())
 }
 
 /// With one decimal.
@@ -101,6 +109,8 @@ pub struct Played {
     /// In haste, from shade to shade and at night through the Dune Sea.
     pub crossings: Vec<Group>,
     pub forks: Vec<Fork>,
+    /// Towns drawn by lot.
+    pub lottery: Lottery,
 }
 
 pub fn write(games: usize, played: &Played) -> String {
@@ -111,7 +121,7 @@ pub fn write(games: usize, played: &Played) -> String {
 }
 
 fn fill(text: &mut String, games: usize, played: &Played) -> std::fmt::Result {
-    let Played { styles, decisions, travellers, manners, crossings, forks } = played;
+    let Played { styles, decisions, travellers, manners, crossings, forks, lottery } = played;
     writeln!(text, "# Bot report\n")?;
     writeln!(
         text,
@@ -122,6 +132,9 @@ fn fill(text: &mut String, games: usize, played: &Played) -> std::fmt::Result {
     histogram(text, styles)?;
     losses(text, styles)?;
     single(text, decisions)?;
+    writeln!(text, "## What is built\n")?;
+    plans::census(text, styles)?;
+    plans::write_worth(text, lottery)?;
     writeln!(text, "## Lands\n")?;
     lands::always(text, &decisions[0], travellers)?;
     lands::manners(text, manners)?;

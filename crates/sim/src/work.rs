@@ -1,7 +1,7 @@
 //! Jobs at the buildings, and who gets which job, home and building site.
 
 use crate::Sim;
-use crate::api::{BeastMotion, BuildingKind, Doing, Event, Good, Job, Place, Reject, SkyPower, Trouble};
+use crate::api::{BeastMotion, Bond, BuildingKind, Doing, Event, Good, Job, Place, Reject, SkyPower, Trouble};
 use crate::beast::share;
 use crate::people::{Act, Resident};
 use crate::town::Building;
@@ -102,8 +102,21 @@ impl Sim {
             return None;
         }
         garden.growth = 0;
-        person.carry = Some((Good::Food, GARDEN_HARVEST));
+        let fresh = if self.town.is_helped(at, Bond::Fresh) { FRESH_MORE } else { 0 };
+        person.carry = Some((Good::Food, GARDEN_HARVEST + fresh));
+        if self.town.is_helped(at, Bond::Herbs) && self.rng.chance(HERB_CHANCE) {
+            self.pick_herb(person.x);
+        }
         to.map(|to| Act::Haul { to })
+    }
+
+    /// The keepers next door know what grows between the beds.
+    fn pick_herb(&mut self, x: i32) {
+        let amount = self.stores.add(Good::Herbs, 1, self.town.capacity());
+        if amount > 0 {
+            self.record.gathered[Good::Herbs.index()] += amount;
+            self.events.push(Event::Delivered { good: Good::Herbs, amount, x });
+        }
     }
 
     /// Angry, or about to shake itself.
@@ -128,7 +141,7 @@ impl Sim {
         let upset = self.beast_is_upset();
         if !upset && self.beast.satiety < KEEPER_FEEDS_BELOW && spare > 0 {
             let food = self.stores.take(Good::Food, spare.min(KEEPER_PORTION));
-            self.beast.eat(food, self.food_value());
+            self.beast.eat(food, self.mash_value());
             self.record.eaten_by_beast += food;
             self.events.push(Event::Fed { food, by_keepers: true });
         } else if !upset && self.beast.health < KEEPER_HEALS_BELOW && herbs {
@@ -309,7 +322,7 @@ impl Sim {
     /// not far.
     pub(crate) fn spare_wood(&self) -> i32 {
         let lift = self.town.buildings.iter().any(|building| building.kind == BuildingKind::Lift);
-        let kept = if lift { 0 } else { spec_of(BuildingKind::Lift).cost[Good::Wood.index()] };
+        let kept = if lift { 0 } else { self.costs(spec_of(BuildingKind::Lift).cost)[Good::Wood.index()] };
         // Without a rope nothing comes up any more, so that is mended first.
         let hunted = self.route.lead(self.beast.x) < KEEPS_FIRE_WOOD && self.town.ropes().next().is_some();
         let fire = if hunted { self.burn_price() } else { 0 };

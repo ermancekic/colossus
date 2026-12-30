@@ -38,6 +38,10 @@ impl Sim {
             goods_weight: GOODS_WEIGHT,
             buildings: BUILDINGS.to_vec(),
             improved: IMPROVED.to_vec(),
+            bonds: BONDS
+                .iter()
+                .map(|row| BondSpec { bond: row.bond, helpers: row.helpers.to_vec(), helped: row.helped.to_vec() })
+                .collect(),
             deeds: DeedFacts {
                 goad_ticks: GOAD_TICKS,
                 goad_speed: GOAD_SPEED,
@@ -71,6 +75,7 @@ impl Sim {
                 capacity: self.town.capacity(),
                 reserve: self.stores.reserve,
                 food_lasts: self.food_lasts(),
+                presses: self.town.pressing(),
             },
             people: self.people_hud(),
             frost: FrostHud {
@@ -86,6 +91,7 @@ impl Sim {
             encounter: self.encounter_hud(),
             legacy: self.legacy_hud(),
             alerts: self.alerts(),
+            prices: BUILDINGS.iter().map(|spec| self.costs(spec.cost)).collect(),
         }
     }
 
@@ -148,10 +154,9 @@ impl Sim {
 
     /// Ticks until the last meal is eaten if nothing is added.
     pub(crate) fn food_lasts(&self) -> u32 {
-        let value =
-            if self.town.usable(BuildingKind::Kitchen).any(|b| b.active > 0) { MEAL_COOKED } else { MEAL_VALUE };
+        let meal = if self.town.cooks() { MEAL_COOKED } else { MEAL };
         let need = i64::from(self.climate().of(SkyPower::Hunger, PEOPLE_HUNGER)) * self.people.len().max(1) as i64;
-        (i64::from(self.stores.get(Good::Food)) * i64::from(value / MEAL) / need) as u32
+        (i64::from(self.stores.get(Good::Food)) * i64::from(MEAL_VALUE / meal) / need) as u32
     }
 
     fn deeds_hud(&self) -> DeedsHud {
@@ -535,7 +540,7 @@ impl Sim {
             return None;
         }
         let old = self.town.buildings.iter().find(|building| building.kind == BuildingKind::Lift);
-        let cost = if old.is_some() { [0; 4] } else { spec_of(BuildingKind::Lift).cost };
+        let cost = if old.is_some() { [0; 4] } else { self.costs(spec_of(BuildingKind::Lift).cost) };
         Some(Alert {
             code: AlertCode::NoLift,
             level: 3,
@@ -616,7 +621,7 @@ impl Sim {
             name: building.title(),
             col: building.col,
             level: building.level,
-            weight: building.spec().weight + goods,
+            weight: building.spec().weight + building.presses(goods),
             hp: (building.hp / 1_000).max(1),
             progress: building.progress(),
             workers: self.people.iter().filter(|p| p.job == Some(id)).map(person).collect(),
@@ -625,10 +630,11 @@ impl Sim {
             slots: building.spec().slots,
             sleepers: self.people.iter().filter(|p| p.home == Some(id)).map(person).collect(),
             stored,
-            refund: building.refund(),
+            refund: self.refund(building),
             removable: self.may_remove(id).is_ok(),
             trouble: self.trouble(building),
             reach: building.reach(),
+            bonds: self.town.bonds(building),
             rag: self.rag_info(building),
             patients: self.lie_apart_in(id).map(person).collect(),
             cap: self.cap_info(building),

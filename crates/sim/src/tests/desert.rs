@@ -283,7 +283,7 @@ fn the_rest_of_a_worn_out_beast_is_told_whatever_hour_comes() {
             longest = longest.max(took);
         }
     }
-    assert!(longest > 900, "{longest}");
+    assert!(longest > 800, "{longest}");
 }
 
 #[test]

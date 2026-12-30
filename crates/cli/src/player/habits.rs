@@ -87,6 +87,8 @@ pub struct Town {
     pub gathers: Gathering,
     pub recalls: bool,
     pub spots: Spots,
+    /// Chance to look for good neighbours when placing something, percent.
+    pub neighbours: usize,
     /// Builds up to this load, permille of what the beast carries gladly.
     pub heaviest: i32,
     /// Throws away what nobody needs above this load.
@@ -254,6 +256,7 @@ pub const CAREFUL: Habits = Habits {
         gathers: Gathering::Needed,
         recalls: true,
         spots: Spots::Balanced,
+        neighbours: 100,
         heaviest: 820,
         lightens: 1_000,
         plan: &[
@@ -299,6 +302,7 @@ const NEWCOMER: Habits = Habits {
         gathers: Gathering::Needed,
         recalls: true,
         spots: Spots::Anywhere,
+        neighbours: 50,
         heaviest: 1_100,
         lightens: 1_300,
         plan: &[
@@ -339,6 +343,7 @@ const GREEDY: Habits = Habits {
         gathers: Gathering::Everything,
         recalls: false,
         spots: Spots::Balanced,
+        neighbours: 50,
         heaviest: 1_200,
         lightens: 1_100,
         plan: &[

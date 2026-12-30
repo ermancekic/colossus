@@ -104,6 +104,11 @@ impl Sim {
         if self.stage() >= 2 { share(FOOD_VALUE, RED_PLANTS) } else { FOOD_VALUE }
     }
 
+    /// The same for what it gets from us, which is warm while a cook is at the pot.
+    pub(crate) fn mash_value(&self) -> i32 {
+        share(self.food_value(), if self.town.cooks() { MASH } else { 1_000 })
+    }
+
     /// What is left of the effects of cold and weariness, permille.
     pub(crate) fn hardy(&self) -> i32 {
         if self.stage() >= 3 { RED_HARDY } else { 1_000 }

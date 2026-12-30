@@ -171,6 +171,7 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
           {info.trouble ? t.troubles[info.trouble] : t.building.running}
         </p>
       )}
+      <Bonds info={info} />
       {info.progress < 1000 && (
         <Value name={info.improving ? t.building.improving : t.building.progress} value={info.progress} />
       )}
@@ -247,6 +248,22 @@ function BuildingDetail({ info }: { info: BuildingInfo }) {
       )}
     </>
   );
+}
+
+/** Whoever stands beside it and helps, or has help from it. */
+function Bonds({ info: { bonds } }: { info: BuildingInfo }) {
+  const { session } = useGame();
+  return bonds.map(({ bond, with: id, works }) => {
+    const other = session.building(id);
+    return (
+      other && (
+        <p key={`${bond} ${id}`} className={works ? 'state' : 'state soft'}>
+          <Icon name="health" />
+          <span>{t.build.beside(bond, other)}</span>
+        </p>
+      )
+    );
+  });
 }
 
 /** What grows on the roof, who sees to it, and whether it may. Only in the Sporewood. */
@@ -614,7 +631,7 @@ const RESERVE_STEP = 5;
 
 function StoresDetail() {
   const { session, act } = useGame();
-  const { amounts, trend, reserve } = useHud((hud) => hud.stores);
+  const { amounts, trend, reserve, presses } = useHud((hud) => hud.stores);
   return (
     <>
       <Title picture={<Icon name="weight" />} name={t.stores.title} />
@@ -630,7 +647,7 @@ function StoresDetail() {
                 <strong>{t.format.number(amount)}</strong> {t.goods[good]}
               </span>
               <span className="soft">
-                {t.stores.weighs(amount * session.catalog.goods_weight[i]!)}
+                {t.stores.weighs(Math.round((amount * session.catalog.goods_weight[i]! * presses) / 1000))}
                 {change !== 0 && `, ${t.stores.perMinute(t.format.signed(change))}`}
               </span>
             </span>

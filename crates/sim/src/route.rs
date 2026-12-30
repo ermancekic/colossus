@@ -146,6 +146,9 @@ pub struct Site {
     /// There is nothing but hot air.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub mirage: bool,
+    /// Our drum has been heard at this camp, and one more has come there because of it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub heard: bool,
 }
 
 /// A place by the way that is no site. What happens there is a matter of its land.
@@ -424,6 +427,7 @@ impl Route {
                 boarded: Vec::new(),
                 find: false,
                 mirage: false,
+                heard: false,
             });
             self.next_site += 1;
         }
@@ -515,6 +519,7 @@ impl Route {
                 boarded: Vec::new(),
                 find: false,
                 mirage: false,
+                heard: false,
             },
         );
         &mut self.sites[index]

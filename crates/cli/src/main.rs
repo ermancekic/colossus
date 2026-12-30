@@ -29,10 +29,11 @@ const USAGE: &str = "usage: colossus <command>
                                      beds, ring, caps, gate, at sea mark, deep, wave, overboard,
                                      heron, hooked, old, flotsam, town, chair, light, great, gate;
                                      n is the first world to look in
-  worth <buildings | improvements | partings | answers | lands | manners | dunes | woods | tides
-        | nursing> [games]
+  worth <styles | buildings | improvements | partings | plans | answers | lands | manners | dunes
+        | woods | tides | nursing> [games]
                                      what single parts of the game are worth; for buildings also
                                      <games> <kind>, for example 300 Garden
+  evolve [generations] [seed]         breeds building plans and tells what the best have in common
   fixture <name>                      a save for tests, see tests/fixtures
   renew <file>                        the same save, written by the game of today
   trace [--short]                     games to be repeated by the wasm package";
@@ -57,10 +58,14 @@ fn main() -> Result<(), Box<dyn Error>> {
             bots::report(games, out)?;
         }
         ["list", style, ref games @ ..] => bots::list(style, number(games, 20)?)?,
+        ["worth", "styles", ref games @ ..] => bots::worth::styles(number(games, 100)?)?,
         ["worth", "buildings", games, kind] => bots::worth::buildings(games.parse()?, Some(kind))?,
         ["worth", "buildings", ref games @ ..] => bots::worth::buildings(number(games, 100)?, None)?,
         ["worth", "improvements", ref games @ ..] => bots::parting::improvements(number(games, 100)?)?,
         ["worth", "partings", ref games @ ..] => bots::parting::partings(number(games, 100)?)?,
+        ["worth", "plans", ref games @ ..] => bots::plans::plans(number(games, 400)?)?,
+        ["evolve", generations, seed] => bots::plans::evolve(generations.parse()?, seed.parse()?)?,
+        ["evolve", ref generations @ ..] => bots::plans::evolve(number(generations, 8)?, 1)?,
         ["worth", "answers", ref games @ ..] => bots::worth::answers(number(games, 100)?)?,
         ["worth", "lands", ref games @ ..] => bots::worth::lands(number(games, 600)?)?,
         ["worth", "manners", ref games @ ..] => bots::worth::manners(number(games, 300)?)?,

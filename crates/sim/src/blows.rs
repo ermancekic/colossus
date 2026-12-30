@@ -7,6 +7,7 @@
 
 use crate::Sim;
 use crate::api::{BeastMotion, Downfall, Event, FoeAct, FoeKind, Place, Reject};
+use crate::beast::share;
 use crate::foes::{Aim, Foe};
 use crate::people::Act;
 use crate::tuning::*;
@@ -85,6 +86,13 @@ impl Sim {
         }
     }
 
+    /// Ticks until the same blow is ready again: fewer among keepers, whom a red beast has long
+    /// driven away.
+    fn pause(&self, usual: u32) -> u32 {
+        let tended = self.town.tends() && self.stage() < 3;
+        if tended { share(usual.cast_signed(), LODGE_BLOWS).cast_unsigned() } else { usual }
+    }
+
     /// Which of the four it would refuse now even if they were ready.
     pub(crate) fn refused_blows(&self) -> [bool; 4] {
         let refuses = |strain| self.may_strike(0, strain).is_err();
@@ -99,7 +107,7 @@ impl Sim {
         }
         let lying = self.lies_worn_out();
         self.war.aimed.stomp = Meant { foes: self.under_hooves(), wyrm: self.wyrm_beneath().is_some(), lying };
-        (self.red.stomp, self.red.stomp_wait) = (1, if lying { KICK_WAIT } else { STOMP_WAIT });
+        (self.red.stomp, self.red.stomp_wait) = (1, self.pause(if lying { KICK_WAIT } else { STOMP_WAIT }));
         if lying {
             self.hurt_beast(KICK_HURTS, Downfall::Exhaustion);
         } else {
@@ -111,7 +119,7 @@ impl Sim {
     pub(crate) fn horn_toss(&mut self) -> Result<(), Reject> {
         self.may_strike(self.war.toss_wait, TOSS_STRAIN)?;
         self.war.aimed.toss = Meant { foes: self.before_horns(), wyrm: self.wyrm_rears().is_some(), lying: false };
-        (self.war.toss, self.war.toss_wait) = (1, TOSS_WAIT);
+        (self.war.toss, self.war.toss_wait) = (1, self.pause(TOSS_WAIT));
         self.beast.stamina -= TOSS_STRAIN;
         Ok(())
     }
@@ -120,7 +128,7 @@ impl Sim {
         self.may_roar()?;
         let lying = self.lies_worn_out();
         self.war.aimed.roar = Meant { foes: self.in_earshot(), wyrm: false, lying };
-        (self.war.roar, self.war.roar_wait) = (1, if lying { HOARSE_WAIT } else { ROAR_WAIT });
+        (self.war.roar, self.war.roar_wait) = (1, self.pause(if lying { HOARSE_WAIT } else { ROAR_WAIT }));
         if lying {
             self.hurt_beast(HOARSE_HURTS, Downfall::Exhaustion);
         } else {
@@ -131,7 +139,7 @@ impl Sim {
 
     pub(crate) fn shake_off(&mut self) -> Result<(), Reject> {
         self.may_strike(self.war.shake_wait, SHAKE_OFF_STRAIN)?;
-        self.war.shake_wait = SHAKE_OFF_WAIT;
+        self.war.shake_wait = self.pause(SHAKE_OFF_WAIT);
         self.beast.stamina -= SHAKE_OFF_STRAIN;
         self.war.ordered = true;
         self.shake_now();

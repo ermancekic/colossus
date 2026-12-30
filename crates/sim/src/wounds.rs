@@ -161,7 +161,13 @@ impl Sim {
         person.doing = Doing::Down;
         person.rest = (person.rest + SLEEP_FIRE).min(FULL);
         if person.severity() < FULL {
-            person.life = (person.life + if at.is_some() { LIFE_BED } else { LIFE_FIRE }).min(FULL);
+            let walls = at.and_then(|at| self.town.get(at)).map(|home| home.kind);
+            let heals = match walls {
+                Some(BuildingKind::House) => share(LIFE_BED, HOUSE_HEALS),
+                Some(_) => LIFE_BED,
+                None => LIFE_FIRE,
+            };
+            person.life = (person.life + heals).min(FULL);
         }
         if person.life >= RECOVERED && person.ill.is_none() {
             person.act = Act::Stand { left: 0 };

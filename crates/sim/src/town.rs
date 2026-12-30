@@ -107,12 +107,14 @@ impl Building {
         if self.stood() { self.spec().storage } else { 0 }
     }
 
-    pub fn refund(&self) -> Goods {
+    /// What the goods in here weigh for the beast, if they weigh so much by the fire.
+    pub fn presses(&self, goods: i32) -> i32 {
+        if self.kind == BuildingKind::Store { share(goods, STOWED) } else { goods }
+    }
+
+    /// What is left of it once it has been taken down.
+    pub fn remains(&self) -> Goods {
         let cost = spec_of(self.kind).cost;
-        // A building site that was never finished can be cancelled for free.
-        if !self.stood() {
-            return cost;
-        }
         let more = if self.grade > 0 { self.spec().cost } else { [0; 4] };
         std::array::from_fn(|good| (cost[good] + more[good]) / 2)
     }
@@ -268,6 +270,22 @@ impl Town {
         self.buildings.iter().map(Building::storage).sum()
     }
 
+    /// The part of their weight that goods press with on average, permille.
+    pub fn pressing(&self) -> i32 {
+        self.buildings.iter().map(|building| building.presses(building.storage())).sum::<i32>() * 1_000
+            / self.capacity().max(1)
+    }
+
+    /// A cook keeps the pot warm.
+    pub fn cooks(&self) -> bool {
+        self.active(BuildingKind::Kitchen)
+    }
+
+    /// Keepers are at hand for the beast.
+    pub fn tends(&self) -> bool {
+        self.active(BuildingKind::Lodge)
+    }
+
     /// Somewhere the yellow rag hangs, and strangers can see it from afar.
     pub fn is_under_rag(&self) -> bool {
         self.buildings.iter().any(|building| building.rag)
@@ -378,7 +396,7 @@ impl Town {
         let capacity = self.capacity().max(1);
         let weight: i32 = goods.iter().zip(GOODS_WEIGHT).map(|(amount, weight)| amount * weight).sum();
         for building in &self.buildings {
-            let weight = building.spec().weight + weight * building.storage() / capacity;
+            let weight = building.spec().weight + building.presses(weight * building.storage() / capacity);
             balance.add(weight, building.center(), building.level);
             if self.on_braced_deck(building) {
                 balance.upper -= share(weight, BRACED_SWAY);
@@ -388,6 +406,19 @@ impl Town {
 }
 
 impl Sim {
+    /// What something costs that is usually worth so much: less with a Storehouse, where
+    /// nothing is wasted.
+    pub(crate) fn costs(&self, usual: Goods) -> Goods {
+        let thrift = if self.town.usable(BuildingKind::Store).next().is_some() { THRIFT } else { 0 };
+        usual.map(|amount| amount - (amount * thrift + 500) / 1_000)
+    }
+
+    /// What comes back if it is taken down. A building site that was never finished can be
+    /// cancelled for free.
+    pub(crate) fn refund(&self, building: &Building) -> Goods {
+        if building.stood() { building.remains() } else { self.costs(spec_of(building.kind).cost) }
+    }
+
     /// Weight of everyone who is on the beast, where they stand right now.
     pub(crate) fn crowd_now(&self) -> Balance {
         let mut balance = Balance::default();
@@ -440,7 +471,7 @@ impl Sim {
         let comfort = self.comfort();
         let now = self.balance();
         let people = self.people_balance();
-        let cost = if moving.is_some() { [0; 4] } else { spec_of(kind).cost };
+        let cost = if moving.is_some() { [0; 4] } else { self.costs(spec_of(kind).cost) };
         let after = self.stores.after(cost);
 
         let mut town = self.town.clone();
@@ -465,11 +496,13 @@ impl Sim {
                     load: balance.load(comfort),
                     tires: crate::beast::tires(self.felt(balance.load(comfort))),
                     reach: town.get(id).and_then(Building::reach),
+                    bonds: town.get(id).map(|building| town.bonds(building)).unwrap_or_default(),
                 });
             }
         }
         Placement {
             kind,
+            cost,
             missing: self.stores.missing(cost),
             lean_now: now.lean(comfort),
             load_now: now.load(comfort),
@@ -509,7 +542,7 @@ impl Sim {
 
     pub(crate) fn build(&mut self, kind: BuildingKind, col: u8, level: u8) -> Result<(), Reject> {
         self.may_place(kind, col, level, None)?;
-        let cost = spec_of(kind).cost;
+        let cost = self.costs(spec_of(kind).cost);
         let missing = self.stores.missing(cost);
         if missing != [0; 4] {
             return Err(Reject::NotEnough { missing });
@@ -545,7 +578,7 @@ impl Sim {
     pub(crate) fn demolish(&mut self, id: u32) -> Result<(), Reject> {
         self.may_remove(id)?;
         let building = self.town.get(id).ok_or(Reject::UnknownId)?;
-        let (kind, x, level, refund) = (building.kind, building.center(), building.level, building.refund());
+        let (kind, x, level, refund) = (building.kind, building.center(), building.level, self.refund(building));
         let name = building.title();
         self.clear_building(id);
         self.dismiss(id);
@@ -572,18 +605,20 @@ impl Sim {
         let (kind, name) = (building.kind, building.title());
         if !building.done() {
             building.work_left = (building.work_left - effort).max(0);
-            if building.done() {
-                if kind == BuildingKind::Ballista {
-                    // Its builders wind it up before they go.
-                    building.growth = FULL;
-                }
-                let again = std::mem::take(&mut building.moved);
-                if !again {
-                    self.record.built += 1;
-                }
-                self.events.push(Event::BuildingDone { id, kind, name });
+            if !building.done() {
+                return false;
             }
-            return building.done();
+            if kind == BuildingKind::Ballista {
+                // Its builders wind it up before they go.
+                building.growth = FULL;
+            }
+            let again = std::mem::take(&mut building.moved);
+            if !again {
+                self.record.built += 1;
+            }
+            self.events.push(Event::BuildingDone { id, kind, name });
+            self.meet_neighbours(id);
+            return true;
         }
         if building.hp >= FULL {
             return true;

@@ -5,7 +5,7 @@ import { useGame, useHud } from '../game';
 import { Button } from '../parts/Button';
 import { learn } from '../settings';
 import { Cost } from './BuildBar';
-import { NOTABLE_TOLL, specOf } from './tables';
+import { NOTABLE_TOLL, specOf, weightOf } from './tables';
 import { isFight } from './War';
 
 /**
@@ -32,10 +32,9 @@ export function Improve({ info }: { info: BuildingInfo }) {
   };
 
   const { spec, missing, blocked, ticks, spare_wood } = next;
-  const { catalog } = session;
-  const now = specOf(catalog, info.kind, false);
+  const now = specOf(session.catalog, info.kind, false);
   const { name, gain, catch: but } = t.improve.better[info.kind]!;
-  const inStores = spec.cost.reduce((sum, amount, i) => sum + amount * catalog.goods_weight[i]!, 0);
+  const inStores = weightOf(session, spec.cost);
   const lacks = isShort(next);
   const can = !lacks && !blocked;
   // At first it is less than before, because the goods for it leave the stores.

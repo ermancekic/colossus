@@ -635,7 +635,7 @@ fn the_beast_minds_a_load_from_where_it_is_called_too_much() {
         let missing = sim.comfort() * load / 1_000 - sim.balance().weight;
         sim.stores.amounts[2] += missing + 1;
         sim.feel_weight();
-        assert_eq!((minds(&sim), warned(&sim)), (sim.beast.load > 1_003, sim.beast.load > 1_000), "{}", sim.beast.load);
+        assert_eq!((minds(&sim), warned(&sim)), (sim.beast.load > 1_001, sim.beast.load > 1_000), "{}", sim.beast.load);
     }
 }
 
@@ -682,7 +682,7 @@ fn food_a_scratch_and_a_light_load_bring_it_to_its_feet() {
         assert!(sim.hud().beast.helps.is_empty());
         sim.tick - start
     };
-    let (alone, light, helped) = (lies(700, false), lies(0, false), lies(0, true));
+    let (alone, light, helped) = (lies(1_000, false), lies(0, false), lies(0, true));
     assert!(alone > 300 && light < alone * 4 / 5 && helped < alone / 2, "{alone}, {light}, {helped}");
 }
 
@@ -789,7 +789,7 @@ fn points_add_up_when_the_journey_goes_on() {
 fn the_lead_of_the_frost_is_one_calm_number() {
     let mut sim = rich_game();
     let mut before = sim.hud().frost.lead;
-    assert!((1_700..2_000).contains(&before), "{before}");
+    assert!((1_550..1_800).contains(&before), "{before}");
     // Behind the next border there may be a land it goes around.
     sim.route.leg.length = 90_000_000;
     for _ in 0..3_000 {

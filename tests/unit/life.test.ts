@@ -62,7 +62,7 @@ describe('places along the back', () => {
     const spots = [...ground].map((_, col): Spot => {
       const under = ground.slice(col, col + width);
       const blocked = under === '.'.repeat(width) ? null : ({ why: 'occupied' } as const);
-      return { col, level: 0, blocked, lean: 0, load: 0, tires: 0, reach: null };
+      return { col, level: 0, blocked, lean: 0, load: 0, tires: 0, reach: null, bonds: [] };
     });
     return freeColumns(spots, ground.length, 0, width);
   };
@@ -80,7 +80,7 @@ describe('places along the back', () => {
     const free = (col: number, level: number) => (level ? col === 4 : col === 0);
     const spots = [0, 1].flatMap((level) =>
       Array.from({ length: 8 }, (_, col): Spot => ({
-        ...{ col, level, lean: 0, load: 0, tires: 0, reach: null },
+        ...{ col, level, lean: 0, load: 0, tires: 0, reach: null, bonds: [] },
         blocked: free(col, level) ? null : level && col < 4 ? { why: 'needs_deck' } : { why: 'occupied' },
       })),
     );
@@ -97,6 +97,12 @@ describe('places along the back', () => {
     // Between the two the nearer one.
     expect(found(2.1, 0.1)).toEqual([0, 0]);
     expect(found(2.1, 1)).toEqual([4, 1]);
+    // Beside a good neighbour it clicks into place a little earlier.
+    const row = [0, 1, 2].map((col): Spot => ({
+      ...{ col, level: 0, blocked: null, lean: 0, load: 0, tires: 0, reach: null },
+      bonds: col === 2 ? [{ bond: 'hoist', with: 1, works: true }] : [],
+    }));
+    expect([0.7, 1.2, 0.3].map((wanted) => nearest(row, wanted, 0)?.col)).toEqual([1, 2, 0]);
     // Too far away to be meant.
     expect(found(7, 1.2)).toBeNull();
   });

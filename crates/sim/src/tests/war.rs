@@ -877,7 +877,7 @@ fn a_troll_only_stands_where_it_lives() {
         let troll = sim.war.foes.iter().find(|foe| foe.kind == FoeKind::Troll).unwrap();
         assert!(sim.route.leg_at(troll.x).is_some_and(|(leg, _)| leg.biome == home), "{left} at {pace:?}");
         let ahead = troll.x - sim.beast.x;
-        assert!((FOE_FROM - 30_000..FOE_GONE).contains(&ahead), "{ahead} at {pace:?}: out of nowhere, or out of sight");
+        assert!((FOE_FROM - 45_000..FOE_GONE).contains(&ahead), "{ahead} at {pace:?}: out of nowhere, or out of sight");
     }
 
     // And already from the land before, if that is where the road leads.

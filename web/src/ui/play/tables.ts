@@ -11,6 +11,7 @@ import {
   BUILDING_KIND,
   FOE_ACT,
   PLACE,
+  type Bond,
   type BuildingInfo,
   type BuildingKind,
   type BuildingSpec,
@@ -18,8 +19,9 @@ import {
   type JobHud,
   type Place,
 } from '../../generated/types';
-import { t } from '../../i18n';
+import { t, type Goods } from '../../i18n';
 import type { GameSession } from '../../sim/contract';
+import type { IconName } from '../parts/Sprite';
 
 /** Ids of everyone in the town, in a steady order. */
 export function residentIds({ frame }: GameSession): number[] {
@@ -76,6 +78,40 @@ export function coverOf([from, to]: [number, number], { columns, column_width }:
 /** The values of a kind of building, or of its better grade. */
 export const specOf = ({ buildings, improved }: Catalog, kind: BuildingKind, better: boolean): BuildingSpec =>
   (better ? improved : buildings).find((spec) => spec.kind === kind)!;
+
+/** What these goods weigh in our stores: less in a Storehouse than by the fire. */
+export function weightOf({ catalog, hud }: GameSession, goods: Goods): number {
+  const usual = goods.reduce((sum, amount, i) => sum + amount * catalog.goods_weight[i]!, 0);
+  return Math.round((usual * hud.get().stores.presses) / 1000);
+}
+
+/** What each kind of building is known by where there is no room for its name. */
+export const BUILDING_ICONS: Record<BuildingKind, IconName> = {
+  hearth: 'fire',
+  tent: 'bed',
+  house: 'bed',
+  store: 'loot',
+  lift: 'gatherer',
+  garden: 'gardener',
+  kitchen: 'cook',
+  lodge: 'keeper',
+  drum: 'drummer',
+  lookout: 'scout',
+  deck: 'build',
+  altar: 'altar',
+  guardhouse: 'guardhouse',
+  nest: 'nest',
+  ballista: 'ballista',
+  kettle: 'kettle',
+};
+
+/** Whoever would be glad to stand beside it, without a gap. */
+export function neighboursOf({ bonds }: Catalog, kind: BuildingKind): { bond: Bond; other: BuildingKind }[] {
+  return bonds.flatMap(({ bond, helpers, helped }) => [
+    ...(helpers.includes(kind) ? helped.map((other) => ({ bond, other })) : []),
+    ...(helped.includes(kind) ? helpers.map((other) => ({ bond, other })) : []),
+  ]);
+}
 
 /** All that has been improved, and so bears a name. */
 export const housesWithNames = (session: GameSession): BuildingInfo[] =>

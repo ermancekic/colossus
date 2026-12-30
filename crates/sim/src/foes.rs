@@ -628,6 +628,7 @@ impl Sim {
             .people
             .iter()
             .filter(|person| person.gone.is_none() && (person.stands_outside() || person.place == Place::Ground))
+            .filter(|person| !self.is_behind_boards(person))
             .filter(|person| (person.world(world) - x).abs() < ARCHER_REACH)
             .map(|person| person.id)
             .collect();

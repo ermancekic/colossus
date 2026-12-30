@@ -132,6 +132,16 @@ kinds! {
 }
 
 kinds! {
+    /// How one building helps another that stands right beside it. `Hoist`: bigger loads for a
+    /// rope beside a Storehouse. `Bolts`: a Ballista beside one is wound up faster. `Fresh`: more
+    /// from a garden beside a Cookhouse. `Herbs`: some for the keepers next door to a garden.
+    /// `Embers`: pitch beside a fire is hot sooner. `Warm`: whoever sleeps beside one is rested
+    /// sooner. `Drill`: guards beside a drum strike faster. `Spotter`: archers beside a scout miss
+    /// less.
+    Bond { Hoist, Bolts, Fresh, Herbs, Embers, Warm, Drill, Spotter }
+}
+
+kinds! {
     Job { Gatherer, Gardener, Cook, Keeper, Drummer, Scout, Guard, Bowman }
 }
 
@@ -706,6 +716,9 @@ border! {
         BuildingPlaced { id: u32, kind: BuildingKind },
         /// `name` here and below: whose name it bears, only once it was improved.
         BuildingDone { id: u32, kind: BuildingKind, name: Option<String> },
+        /// It stands beside another one, and one of them helps the other from now on.
+        /// `x`: the wall between them.
+        Bonded { id: u32, kind: BuildingKind, with: u32, other: BuildingKind, bond: Bond, x: i32 },
         /// It is a better one now, and bears a name.
         BuildingImproved { id: u32, kind: BuildingKind, name: String },
         BuildingDamaged { id: u32, kind: BuildingKind, name: Option<String>, hp: i32 },
@@ -1030,6 +1043,8 @@ border! {
         pub encounter: Option<EncounterHud>,
         pub legacy: LegacyHud,
         pub alerts: Vec<Alert>,
+        /// What each `BuildingKind` costs right now, in their order.
+        pub prices: Vec<Goods>,
     }
 }
 
@@ -1315,6 +1330,9 @@ border! {
         pub reserve: u16,
         /// Ticks the people can live on the food there is if nothing is added.
         pub food_lasts: u32,
+        /// The part of its weight that each piece presses with on average, permille: less
+        /// in a Storehouse than by the fire.
+        pub presses: i32,
     }
 }
 
@@ -2041,6 +2059,7 @@ border! {
         /// Only for kinds that can be improved: all values of the better grade, but
         /// as `cost` what comes on top of the first one.
         pub improved: Vec<BuildingSpec>,
+        pub bonds: Vec<BondSpec>,
         pub deeds: DeedFacts,
         /// Food a minute: ten people, and the beast at the steady pace.
         pub appetite: (i32, i32),
@@ -2085,9 +2104,30 @@ border! {
 }
 
 border! {
+    /// Which kinds help which others that stand beside them.
+    pub struct BondSpec {
+        pub bond: Bond,
+        pub helpers: Vec<BuildingKind>,
+        pub helped: Vec<BuildingKind>,
+    }
+}
+
+border! {
+    /// One building and another beside it, one of which helps the other.
+    pub struct BondInfo {
+        pub bond: Bond,
+        pub with: u32,
+        /// Both are in good shape, and somebody is at the post of the helper.
+        pub works: bool,
+    }
+}
+
+border! {
     /// Answer to "where could this go, and what would it do to the balance?"
     pub struct Placement {
         pub kind: BuildingKind,
+        /// What it costs right now. Nothing if it is only moved.
+        pub cost: Goods,
         pub missing: Goods,
         pub lean_now: i32,
         pub load_now: i32,
@@ -2114,13 +2154,15 @@ border! {
         /// What it would protect from there: both ends, units from the beast's
         /// centre. Only for posts that fight.
         pub reach: Option<(i32, i32)>,
+        /// What it would have from those beside it there, or they from it.
+        pub bonds: Vec<BondInfo>,
     }
 }
 
 border! {
     /// Answer to "what would it take to improve this, and what would it do?"
     pub struct Improvement {
-        /// See [`Catalog::improved`].
+        /// See [`Catalog::improved`]. Its `cost` is what it takes right now.
         pub spec: BuildingSpec,
         pub missing: Goods,
         /// Once this has been paid for, as in [`Spot`].
@@ -2169,6 +2211,8 @@ border! {
         pub trouble: Option<Trouble>,
         /// What it protects, see [`Spot::reach`].
         pub reach: Option<(i32, i32)>,
+        /// With those beside it.
+        pub bonds: Vec<BondInfo>,
         /// `None` where the yellow rag cannot hang.
         pub rag: Option<RagInfo>,
         /// Who lies ill or wounded in a bed here that is apart from the healthy.

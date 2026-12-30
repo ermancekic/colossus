@@ -5,6 +5,7 @@ use crate::Sim;
 use crate::api::{BedToCome, Doing, Encounter, Event, FeverSource, Loss, Place, SiteKind};
 use crate::names;
 use crate::people::{Act, Resident};
+use crate::route::Site;
 use crate::tuning::*;
 use serde::{Deserialize, Serialize};
 
@@ -102,8 +103,10 @@ impl Guest {
     }
 }
 
-/// Where the travellers of one camp wait, from the middle of the camp.
+/// Where the travellers of one camp wait, from the middle of the camp, and whoever has
+/// followed our drum there.
 const CAMP_SPOTS: [i32; 3] = [-15_000, 9_000, 26_000];
+const DRUM_SPOT: i32 = 42_000;
 
 impl Sim {
     pub(crate) fn new_person(&mut self) -> (u32, u32, u8) {
@@ -132,6 +135,22 @@ impl Sim {
                 self.guests.push(Guest { dir, ill, doing: Doing::Sit, ..Guest::new(id, name, look, site, x + spot) });
             }
         }
+    }
+
+    /// One more has heard our drum and sits down at the next camp, before we can see it.
+    fn drum_calls(&mut self) {
+        let heard = self.beast.x + DRUM_HEARD.0..self.beast.x + DRUM_HEARD.1;
+        let listens = |site: &&mut Site| {
+            site.kind == SiteKind::Travellers && site.amount > 0 && !site.heard && heard.contains(&site.x)
+        };
+        if !self.town.drums() {
+            return;
+        }
+        let Some(site) = self.route.sites.iter_mut().find(listens) else { return };
+        (site.heard, site.amount, site.max) = (true, site.amount + 1, site.max + 1);
+        let (id, x) = (site.id, site.x + DRUM_SPOT);
+        let (person, name, look) = self.new_person();
+        self.guests.push(Guest { dir: -1, doing: Doing::Sit, ..Guest::new(person, name, look, id, x) });
     }
 
     /// Somebody who has given up walks off, somebody ill perhaps to the Lazar House.
@@ -187,6 +206,7 @@ impl Sim {
     }
 
     pub(crate) fn phase_guests(&mut self) {
+        self.drum_calls();
         let near = self.beast.x - SITE_FORGOTTEN..self.beast.x + SITE_FORGOTTEN;
         for index in 0..self.guests.len() {
             let mut guest = self.guests[index];

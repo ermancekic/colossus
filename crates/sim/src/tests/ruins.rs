@@ -1171,7 +1171,9 @@ fn every_group_is_larger_and_there_are_two_of_them_even_in_the_smallest_city() {
             }
         }
         assert!(groups.len() >= 2 && groups[..2] == [3, 4], "{groups:?}");
-        assert!(groups.windows(2).all(|pair| (pair[0]..=pair[0] * 2).contains(&pair[1])), "{groups:?}");
+        // The last two share what is left.
+        let growing = groups.windows(2).rev().skip(if leg == 7 { 2 } else { 0 });
+        assert!(growing.into_iter().all(|pair| (pair[0]..=pair[0] * 2).contains(&pair[1])), "{groups:?}");
         assert_eq!(groups.iter().sum::<usize>() >= 20, leg == 7, "{groups:?}");
     }
 }

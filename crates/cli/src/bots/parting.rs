@@ -113,13 +113,6 @@ fn part_here(sim: &Sim, player: &Player) -> Vec<Parting> {
     partings
 }
 
-/// Mean and its standard error.
-fn average(values: &[f64]) -> (f64, f64) {
-    let mean = report::mean(values.iter().copied());
-    let spread = report::mean(values.iter().map(|value| (value - mean).powi(2)));
-    (mean, (spread / values.len().max(1) as f64).sqrt())
-}
-
 /// What one improvement brings on average, to players of several kinds and in
 /// towns of every kind.
 pub fn partings(games: usize) -> Result<(), Box<dyn Error>> {
@@ -164,7 +157,7 @@ pub fn improvements(games: usize) -> Result<(), Box<dyn Error>> {
 
 fn told(kind: BuildingKind, partings: &[&Parting]) {
     let of = |some: &[&Parting], value: fn(&End) -> f64| {
-        let (mean, error) = average(&some.iter().map(|one| value(&one.gain)).collect::<Vec<f64>>());
+        let (mean, error) = report::average(&some.iter().map(|one| value(&one.gain)).collect::<Vec<f64>>());
         format!("{mean:+6.1} ± {error:4.1}")
     };
     println!(

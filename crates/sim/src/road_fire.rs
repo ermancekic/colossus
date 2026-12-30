@@ -95,7 +95,7 @@ impl Sim {
             building.done() && building.fire == 0 && spared(building.kind) && self.may_remove(building.id).is_ok()
         });
         let next = burnable.min_by_key(|building| (building.grade, building.left(), building.id))?;
-        let logs = next.refund()[Good::Wood.index()] * BURN_TIMBER;
+        let logs = next.remains()[Good::Wood.index()] * BURN_TIMBER;
         let part = (logs * 1_000 / self.burn_price()).min(1_000);
         let of = |whole: u32| share(whole.cast_signed(), part).cast_unsigned();
         let (gain, ticks) = (of(self.burn_gain()), of(ROAD_FIRE_TICKS).max(ROAD_FIRE_LEAST));

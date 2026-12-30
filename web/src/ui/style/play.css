@@ -1153,8 +1153,8 @@
 .about .effect {
   grid-area: effect;
 }
-/* On a narrow screen there is no line left for it. The card that is being placed says it again. */
-.about .covers {
+/* On a narrow screen there is no line left for these. The card that is being placed says them again. */
+.about :is(.covers, .neighbours) {
   display: none;
 }
 .about .lacking > span {
@@ -1175,6 +1175,14 @@
 }
 .beside .covers {
   display: block;
+}
+/* Whoever is glad to have it beside them, by their signs. */
+.beside .neighbours {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  margin-left: -2px;
 }
 .cards {
   grid-area: cards;
