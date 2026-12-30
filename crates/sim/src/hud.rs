@@ -4,11 +4,11 @@ use crate::Sim;
 use crate::api::*;
 use crate::beast::{share, tires};
 use crate::foes::{Aim, Foe};
-use crate::names;
 use crate::people::{Act, Resident};
 use crate::route::{FrostStage, Leg};
 use crate::town::Building;
 use crate::tuning::*;
+use crate::{guide, names};
 
 /// Mood causes shown at once; weaker ones than this are not worth a word.
 const CAUSES_SHOWN: usize = 4;
@@ -53,6 +53,10 @@ impl Sim {
             },
             appetite: (MEAL * PEOPLE_HUNGER * 6_000 / MEAL_VALUE, HUNGER[Pace::Steady.index()] * 600 / FOOD_VALUE),
             beast_names: names::BEASTS.map(String::from).to_vec(),
+            sites: guide::sites(),
+            lands: guide::lands(),
+            foes: guide::foes(),
+            gist: guide::gist(),
         }
     }
 

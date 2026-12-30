@@ -4,6 +4,7 @@ mod bonds;
 mod desert;
 mod fever;
 mod fungal;
+mod guide;
 mod night;
 mod ruins;
 mod sea;

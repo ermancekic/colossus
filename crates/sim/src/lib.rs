@@ -18,6 +18,7 @@ mod foes;
 pub mod frame;
 mod graves;
 mod guests;
+mod guide;
 mod harvest;
 mod hounds;
 mod hud;

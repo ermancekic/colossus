@@ -1125,7 +1125,7 @@ border! {
 border! {
     /// What setting the road behind us on fire costs and brings.
     pub struct BurnHud {
-        /// Price now. It rises with every time on the same stretch.
+        /// Price now. It rises with every time on the same journey.
         pub wood: i32,
         /// Ticks until it can be done again, 0 if ready.
         pub wait: u32,
@@ -2066,6 +2066,82 @@ border! {
         /// Food a minute: ten people, and the beast at the steady pace.
         pub appetite: (i32, i32),
         pub beast_names: Vec<String>,
+        /// What the field guide tells, in the order of [`SiteKind::ALL`], [`Biome::ALL`]
+        /// and [`FoeKind::ALL`].
+        pub sites: Vec<SiteFacts>,
+        pub lands: Vec<LandFacts>,
+        pub foes: Vec<FoeFacts>,
+        pub gist: Gist,
+    }
+}
+
+border! {
+    /// What lies by the road.
+    pub struct SiteFacts {
+        pub kind: SiteKind,
+        /// `None`: people.
+        pub good: Option<Good>,
+        /// Fewest and most pieces, or people, and what one pair of hands carries.
+        pub amount: (i32, i32),
+        pub hand: i32,
+    }
+}
+
+border! {
+    /// What a land is like. Of two numbers the first is the least, the second the most.
+    pub struct LandFacts {
+        pub biome: Biome,
+        /// The first stretch on which it may lie, counting from 1.
+        pub from: u32,
+        /// At the steady pace.
+        pub ticks: (u32, u32),
+        /// Strength every step costs on top, permille.
+        pub steep: (i32, i32),
+        /// How much there is of each good, 0 to 3.
+        pub yields: [(i32, i32); 4],
+        /// What a resting beast finds to eat, permille.
+        pub grass: i32,
+        /// Chance that travelers camp there, permille.
+        pub travellers: i32,
+        pub weathers: Vec<Weather>,
+        pub foes: Vec<FoeKind>,
+    }
+}
+
+border! {
+    pub struct FoeFacts {
+        pub kind: FoeKind,
+        pub health: i32,
+        /// The first stretch on which it may come, counting from 1.
+        pub from: u32,
+        pub lands: Vec<Biome>,
+        /// Leaves something behind when it dies.
+        pub loot: bool,
+    }
+}
+
+border! {
+    /// The numbers worth knowing by heart.
+    pub struct Gist {
+        pub stretches: u32,
+        /// Food a minute from one Moss Garden with both gardeners.
+        pub garden: i32,
+        /// Food for one meal, and for a cooked one.
+        pub meal: (i32, i32),
+        /// Food the beast gets at once.
+        pub portion: i32,
+        /// Wood for the first fire on the road, and ticks the Frost falls back for it.
+        pub burn: (i32, u32),
+        /// Food for blood, and the health it costs, permille.
+        pub blood: (i32, i32),
+        /// Part of the back that one Pitch Kettle covers, permille.
+        pub pitch: i32,
+        /// Ticks until the beast can strike again: stomp, toss, roar, shake off.
+        pub blows: [u32; 4],
+        /// For a stretch, somebody alive, a building, and a beast in perfect shape.
+        pub points: [i32; 4],
+        /// For the second and the third leaf.
+        pub leaves: [i32; 2],
     }
 }
 
@@ -2081,7 +2157,7 @@ border! {
         pub flesh: i32,
         /// How long the Red Colossus waits for a life before it takes one.
         pub demand_ticks: u32,
-        /// Wood every further fire on the road costs more on the same stretch.
+        /// Wood every further fire on the road costs more on the same journey.
         pub burn_more: i32,
     }
 }

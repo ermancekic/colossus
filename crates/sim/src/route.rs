@@ -56,7 +56,7 @@ impl Leg {
         }
     }
 
-    fn draw(rng: &mut Rng, biome: Biome, start: i32) -> Self {
+    pub(crate) fn draw(rng: &mut Rng, biome: Biome, start: i32) -> Self {
         let land = biome.spec();
         Leg {
             biome,
