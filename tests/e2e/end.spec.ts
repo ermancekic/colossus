@@ -45,6 +45,9 @@ test('arrive, read the Book of Names and travel on', async ({ page }) => {
 
 test('the Frost takes the beast before our eyes, and only then there is something to read', async ({ page }) => {
   test.slow();
+  // The picture tells this at its own pace, and after 40 seconds the last page comes anyway. A small window
+  // is painted fast enough for that, even where no graphics card helps and other tests run beside it.
+  await page.setViewportSize({ width: 1024, height: 640 });
   const frozen = scene('frozen', 12, (events, hud) => ends('beast_died')(events) && hud().outcome!.cause === 'frost');
   const { name } = frozen.hud.beast;
   await playFile(page, frozen);
