@@ -254,6 +254,7 @@ impl Sim {
         if version < 13 {
             sim.remember_the_dead();
         }
+        sim.close_posts();
         sim.write_frame();
         Ok(sim)
     }

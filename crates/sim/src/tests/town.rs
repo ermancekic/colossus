@@ -1045,3 +1045,24 @@ fn the_time_to_the_goal_does_not_hang_on_the_pace_of_the_moment() {
     run(&mut sim, 20);
     assert_eq!(told(&sim), standing);
 }
+
+#[test]
+fn nobody_is_left_over_at_a_post_that_an_older_save_still_had() {
+    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    let files =
+        [fixtures.clone(), fixtures.join("old")].into_iter().flat_map(|folder| std::fs::read_dir(folder).unwrap());
+    let mut closed = 0;
+    for path in files.map(|file| file.unwrap().path()).filter(|path| path.to_string_lossy().ends_with(".colossus.json"))
+    {
+        let text = std::fs::read_to_string(&path).unwrap();
+        let sim = Sim::load(&text).unwrap();
+        let raw: serde_json::Value = serde_json::from_str(&text).unwrap();
+        for (building, before) in sim.town.buildings.iter().zip(raw["state"]["town"]["buildings"].as_array().unwrap()) {
+            let slots = building.spec().slots;
+            assert!(building.wanted <= slots, "{path:?}: {:?} wants {}", building.kind, building.wanted);
+            assert!(sim.workers(building.id) <= usize::from(slots), "{path:?}: {:?}", building.kind);
+            closed += usize::from(before["wanted"].as_u64().unwrap() > u64::from(slots));
+        }
+    }
+    assert!(closed > 0, "one of them is from a time with more posts");
+}

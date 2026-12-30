@@ -256,6 +256,33 @@ fn with_a_storehouse_everything_is_cheaper_and_nobody_gets_rich_by_changing_thei
     assert_eq!(sim.improvement(tent).unwrap().spec.cost, [10, 0, 0, 0]);
 }
 
+#[test]
+fn a_building_site_gives_back_what_was_paid_for_it_whatever_it_would_cost_by_now() {
+    let mut sim = rich_game();
+    let order = |sim: &mut Sim| {
+        sim.apply(&Command::Build { kind: BuildingKind::Guardhouse, col: 17, level: 0 }).unwrap();
+        sim.town.buildings.last().unwrap().id
+    };
+    let (dear, cheap) = (spec_of(BuildingKind::Guardhouse).cost, [12, 3, 0, 0]);
+    // Ordered before the Storehouse was there, and called off after.
+    let site = order(&mut sim);
+    let store = put(&mut sim, BuildingKind::Store, 13, 0);
+    assert_eq!(sim.building(site).unwrap().refund, dear);
+    // And also after somebody has closed the game meanwhile.
+    let mut sim = Sim::load(&sim.save()).unwrap();
+    assert_eq!(sim.building(site).unwrap().refund, dear);
+    sim.apply(&Command::Demolish { building: site }).unwrap();
+    // Ordered with one, and called off without.
+    let site = order(&mut sim);
+    sim.apply(&Command::Demolish { building: store }).unwrap();
+    assert_eq!(sim.building(site).unwrap().refund, cheap);
+    // Once it stands, half of what it is worth comes back, as ever.
+    sim.work_on(site, 0, i32::MAX);
+    let house = sim.town.get(site).unwrap();
+    assert!(house.done() && house.paid.is_none());
+    assert_eq!(sim.building(site).unwrap().refund, dear.map(|amount| amount / 2));
+}
+
 // ----------------------------------------------- drum, lookout, lodge, cook
 
 #[test]

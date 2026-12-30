@@ -1108,7 +1108,6 @@ border! {
         pub goad_kills: bool,
         pub goad_wait: u32,
         pub offer_wait: u32,
-        pub stomp_wait: u32,
         /// Ticks the beast is still driven on.
         pub goaded: u32,
         /// Ticks the frost falls back for a life.
@@ -1689,7 +1688,6 @@ border! {
         pub journey_left: i32,
         /// Time for that at the steady pace on flat ground.
         pub journey_ticks: u32,
-        pub journey_length: i32,
         /// How far ahead sites are visible, units from the beast's centre.
         pub sight: i32,
         pub sites: Vec<SiteHud>,
@@ -2215,8 +2213,6 @@ border! {
         /// What it costs right now. Nothing if it is only moved.
         pub cost: Goods,
         pub missing: Goods,
-        pub lean_now: i32,
-        pub load_now: i32,
         /// Where climbers like to come up, both ends of each stretch of the back,
         /// units from the beast's centre.
         pub weak_spots: Vec<(i32, i32)>,

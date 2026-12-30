@@ -201,7 +201,7 @@ impl Sim {
         }
     }
 
-    fn workers(&self, building: u32) -> usize {
+    pub(crate) fn workers(&self, building: u32) -> usize {
         self.people.iter().filter(|person| person.job == Some(building)).count()
     }
 
@@ -320,6 +320,21 @@ impl Sim {
             (person.job, person.kept_free) = (None, KEPT_FREE);
         }
         Ok(())
+    }
+
+    /// Closes posts that a building does not have any more, for a save from a time when it had
+    /// more of them. The last to come go.
+    pub(crate) fn close_posts(&mut self) {
+        for building in &mut self.town.buildings {
+            let slots = building.spec().slots;
+            if building.wanted <= slots {
+                continue;
+            }
+            building.wanted = slots;
+            let mut crew = self.people.iter_mut().filter(|person| person.job == Some(building.id));
+            crew.by_ref().take(slots.into()).for_each(drop);
+            crew.for_each(|person| person.job = None);
+        }
     }
 
     /// Wood that may go into repairs: what a new lift needs is kept as long as

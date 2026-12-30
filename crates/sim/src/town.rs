@@ -56,6 +56,9 @@ pub struct Building {
     pub cap: u32,
     #[serde(default)]
     pub grows: bool,
+    /// What was paid for it, for as long as it is a building site.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paid: Option<Goods>,
 }
 
 impl Building {
@@ -235,6 +238,7 @@ impl Town {
             rag: false,
             cap: 0,
             grows: false,
+            paid: None,
         });
         id
     }
@@ -414,9 +418,13 @@ impl Sim {
     }
 
     /// What comes back if it is taken down. A building site that was never finished can be
-    /// cancelled for free.
+    /// cancelled for free: all that was paid for it comes back, whatever it would cost now.
     pub(crate) fn refund(&self, building: &Building) -> Goods {
-        if building.stood() { building.remains() } else { self.costs(spec_of(building.kind).cost) }
+        if building.stood() {
+            return building.remains();
+        }
+        // In an older save nobody has written it down.
+        building.paid.unwrap_or_else(|| self.costs(spec_of(building.kind).cost))
     }
 
     /// Weight of everyone who is on the beast, where they stand right now.
@@ -469,7 +477,6 @@ impl Sim {
     /// the building that would leave its old spot.
     pub fn placement(&self, kind: BuildingKind, moving: Option<u32>) -> Placement {
         let comfort = self.comfort();
-        let now = self.balance();
         let people = self.people_balance();
         let cost = if moving.is_some() { [0; 4] } else { self.costs(spec_of(kind).cost) };
         let after = self.stores.after(cost);
@@ -500,15 +507,7 @@ impl Sim {
                 });
             }
         }
-        Placement {
-            kind,
-            cost,
-            missing: self.stores.missing(cost),
-            lean_now: now.lean(comfort),
-            load_now: now.load(comfort),
-            weak_spots: self.weak_spots(),
-            spots,
-        }
+        Placement { kind, cost, missing: self.stores.missing(cost), weak_spots: self.weak_spots(), spots }
     }
 
     fn may_place(&self, kind: BuildingKind, col: u8, level: u8, moving: Option<u32>) -> Result<(), Reject> {
@@ -549,6 +548,9 @@ impl Sim {
         }
         self.stores.pay(cost);
         let id = self.town.place(kind, col, level);
+        if let Some(site) = self.town.get_mut(id) {
+            site.paid = Some(cost);
+        }
         self.events.push(Event::BuildingPlaced { id, kind });
         Ok(())
     }
@@ -612,6 +614,7 @@ impl Sim {
                 // Its builders wind it up before they go.
                 building.growth = FULL;
             }
+            building.paid = None;
             let again = std::mem::take(&mut building.moved);
             if !again {
                 self.record.built += 1;

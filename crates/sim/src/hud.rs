@@ -180,7 +180,6 @@ impl Sim {
             goad_kills: self.dies_goaded(),
             goad_wait: red.goad_wait,
             offer_wait: red.offer_wait,
-            stomp_wait: red.stomp_wait,
             goaded: red.goaded,
             warmth: self.route.frost_ticks(WARMTH_REACH),
             weakest: self.weakest().map(person),
@@ -359,7 +358,6 @@ impl Sim {
             leg_length: route.leg.length / 1_000,
             journey_left: left,
             journey_ticks: (left * 1_000 / PACE_SPEED[Pace::Steady.index()]).cast_unsigned(),
-            journey_length: x / 1_000 + left,
             sight: self.sight() / 1_000,
             sites: route
                 .sites

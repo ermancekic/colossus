@@ -29,7 +29,11 @@ beforeAll(loadSimulation);
 
 /** The town of a save at this hour, and in the middle of this weather. */
 const town = (time: number, weather?: 'storm' | 'rain') =>
-  edited(read('full-town'), (state) => underSky(state, time, weather));
+  edited(read('full-town'), (state) => {
+    // Nobody attacks before the next stretch, and that is far away now.
+    state.route.leg.length *= 10;
+    underSky(state, time, weather);
+  });
 
 describe('a storm among the worries', () => {
   const level = (...of: Parameters<typeof under>) => weatherWorry(under(...of))[0]?.level;
