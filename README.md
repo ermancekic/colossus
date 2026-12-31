@@ -14,12 +14,14 @@
 </p>
 
 <p align="center">
-  <sub>Free, nothing to install. On a computer with mouse and keyboard, in Chrome or Firefox.</sub>
+  <sub>Free, nothing to install. On a computer with mouse and keyboard, in Chrome or Firefox.<br>
+  Or in a window of its own: download it for <a href="https://github.com/ermancekic/colossus/releases/latest/download/colossus-windows-x64.zip">Windows</a> or <a href="https://github.com/ermancekic/colossus/releases/latest/download/colossus-linux-x64.tar.xz">Linux</a>.</sub>
 </p>
 
 <p align="center">
   <a href="https://github.com/ermancekic/colossus/actions/workflows/pages.yml"><img alt="State of main" src="https://img.shields.io/github/actions/workflow/status/ermancekic/colossus/pages.yml?branch=main&label=main"></a>
   <a href="LICENSE"><img alt="License: MIT with attribution" src="https://img.shields.io/badge/license-MIT%20with%20attribution-3d7cc9"></a>
+  <a href="https://github.com/ermancekic/colossus/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/ermancekic/colossus/total?label=downloads&color=c46d3c&cacheSeconds=86400"></a>
 </p>
 
 <p align="center">
@@ -164,6 +166,15 @@ You can set out without reading any of this. On your first journey a card says w
 | Arrow keys, <kbd>Enter</kbd> | Choose a building, move it, put it down |
 | <kbd>N</kbd> | Sound off and on |
 | <kbd>Esc</kbd> <kbd>F1</kbd> | Back or menu, field guide |
+
+## Download
+
+The same game in a window of its own. Nothing gets installed, and it never goes online.
+
+- **Windows:** [colossus-windows-x64.zip](https://github.com/ermancekic/colossus/releases/latest/download/colossus-windows-x64.zip). Unpack it and start `Colossus.exe`. Windows warns of an unknown program the first time: “More info”, then “Run anyway”.
+- **Linux:** [colossus-linux-x64.tar.xz](https://github.com/ermancekic/colossus/releases/latest/download/colossus-linux-x64.tar.xz). Unpack it and start `colossus`.
+
+<kbd>F11</kbd> is full screen. Your journeys save themselves and stay when you replace the folder with a newer version. To take one along from the browser, export it there under “Saved journeys” and open the file in the download.
 
 ## Run it yourself
 
