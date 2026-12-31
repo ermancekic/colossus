@@ -1,15 +1,17 @@
-# Packs the game for Windows and Linux, plays both packages for a moment and puts them into a draft release, under the
-# version in package.json. Started by hand: Actions, Release, Run workflow. People can only download what the owner has
-# published, and only then GitHub sets the tag. Without the draft it only tries the packages.
+# Packs the game for Windows and Linux, plays both packages for a moment, and only if both hold up releases them under
+# the version in package.json. Started by hand by the owner: Actions, Release, Run workflow. With "publish" people can
+# download it right after that, and GitHub sets the tag. With "draft" the owner looks at it first, with "try" nothing
+# comes of it but a picture from each machine.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
-      draft:
-        description: Put the packages into a draft release
-        type: boolean
-        default: true
+      packages:
+        description: What becomes of the packages once both have been played
+        type: choice
+        options: [publish, draft, try]
+        default: publish
 
 permissions:
   contents: read
@@ -86,8 +88,8 @@ jobs:
           name: picture-${{ matrix.name }}
           path: picture.png
 
-  draft:
-    if: inputs.draft
+  release:
+    if: inputs.packages != 'try'
     needs: try
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -99,9 +101,10 @@ jobs:
         with:
           name: packages
           path: files
-      - name: Put the packages into the draft
+      - name: Release them
         env:
           GH_TOKEN: ${{ github.token }}
+          PACKAGES: ${{ inputs.packages }}
         run: |
           version="v$(node -p 'require("./package.json").version')"
           (cd files && sha256sum colossus-* > SHA256SUMS.txt)
@@ -117,3 +120,5 @@ jobs:
               ;;
             *) gh release create "$version" --draft --target "$GITHUB_SHA" --title "Colossus ${version#v}" --notes-file desktop/notes.md files/* ;;
           esac
+          # Only now, with all its files in it.
+          if [ "$PACKAGES" = publish ]; then gh release edit "$version" --draft=false; fi
