@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test';
-import { button, expect, expectCaptionsApart, hurryUntil, message, sign, test, voice } from './player.ts';
+import { button, expect, expectCaptionsApart, hurryUntil, message, pressed, sign, test, voice } from './player.ts';
 import { playFile } from '../support/game.ts';
 import { asItIs } from '../support/scenes.ts';
 import { changed, inTheWood, read } from '../support/states.ts';
@@ -54,6 +54,10 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await playFile(page, wood('narrow', { ahead: 480, blooms: 5, cap: 310 }));
     await expectCaptionsApart(page);
+    // While the time stands still, the row below has one word more in it.
+    await page.keyboard.press('Space');
+    await expect(pressed(page, 'Pause')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Build', exact: true })).toBeInViewport({ ratio: 1 });
     await hurryUntil(page, voice(page).filter({ hasText: /Hold on \(X\)/ }));
     await expectCaptionsApart(page);
   });

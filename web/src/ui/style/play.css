@@ -1067,6 +1067,12 @@
     display: none;
   }
 }
+/* Room for all of it, only not for the word as well. The button beside it glows while the time stands still. */
+@container (min-width: 661px) and (max-width: 720px) {
+  .hour > strong {
+    display: none;
+  }
+}
 .compact .bottom-row:has(.change) > .build-button > span {
   display: none;
 }
