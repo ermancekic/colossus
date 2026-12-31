@@ -37,9 +37,12 @@ const SMALL = 800;
 const LEAST_NEAR = 250;
 const FACE_AT = { x: 0.5, y: 0.46 } as const;
 
-/** Whole screen pixels per art pixel for a canvas of this size in device pixels. */
-export const fitZoom = (width: number, height: number, step: ZoomStep): number =>
-  step + (height < SMALL ? 1 : Math.max(1, Math.min(Math.ceil(height / TALLEST), Math.floor(width / MIN_WIDTH))));
+/** Whole screen pixels per art pixel for a canvas of this size in device pixels. `near`: twice as close, for a face. */
+export function fitZoom(width: number, height: number, step: ZoomStep, near = false): number {
+  const fits = height < SMALL ? 1 : Math.max(1, Math.min(Math.ceil(height / TALLEST), Math.floor(width / MIN_WIDTH)));
+  const zoom = step + fits;
+  return near ? Math.max(zoom, Math.min(2 * zoom, Math.floor(height / LEAST_NEAR))) : zoom;
+}
 
 /** The steps a canvas of this size has room for, from far to near. */
 export function zoomSteps(width: number, height: number): readonly ZoomStep[] {
@@ -70,6 +73,7 @@ export class Camera {
   /** Canvas size in device pixels. */
   width = 1;
   height = 1;
+  /** Screen pixels per art pixel: a whole number, except on the way from one to the next. */
   zoom = 1;
   /** The beast's centre and the walking line in device pixels while the camera is at rest. */
   homeX = 0;
@@ -89,15 +93,13 @@ export class Camera {
   /** Milliseconds since the last jolt. */
   #age = 0;
 
-  /** `bar`: device pixels at the lower edge that the interface hides. `near`: twice as close, for a face. */
-  fit(width: number, height: number, step: ZoomStep, bar = 0, near = false): void {
+  /** `bar`: device pixels at the lower edge that the interface hides. */
+  fit(width: number, height: number, zoom: number, bar = 0): void {
     this.width = width;
     this.height = height;
-    this.zoom = fitZoom(width, height, step);
-    if (near) this.zoom = Math.max(this.zoom, Math.min(2 * this.zoom, Math.floor(height / LEAST_NEAR)));
-    const { zoom } = this;
+    this.zoom = zoom;
     this.homeX = Math.round(Math.max(width * CENTER, Math.min(TAIL_ROOM * zoom, width - HEAD_ROOM * zoom)));
-    this.homeY = height - Math.max(FOOTROOM * zoom, Math.ceil(bar) + LANES * zoom);
+    this.homeY = Math.round(height - Math.max(FOOTROOM * zoom, Math.ceil(bar) + LANES * zoom));
     this.home.left = -this.homeX / zoom;
     this.home.right = (width - this.homeX) / zoom;
     this.move(this.x, this.y, 0);

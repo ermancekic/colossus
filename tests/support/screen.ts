@@ -132,6 +132,8 @@ export interface Screen {
   shows(label: string): boolean;
   /** How much of the window it covers, in pixels. */
   measure(label: string): [width: number, height: number];
+  /** Screen pixels per art pixel right now. */
+  zoom(): number;
   /** How many parts of it there are in the picture that this is true of. */
   count(label: string, test: (part: Container) => boolean): number;
 }
@@ -167,6 +169,7 @@ export async function openScreen(missing?: RegExp): Promise<Screen> {
       const { width, height } = named(label).getBounds();
       return [width, height];
     },
+    zoom: () => named('front').scale.x,
     count: (label, test) => named(label).children.filter((part) => part.visible && test(part)).length,
     find(layer, { w, h }) {
       const found: Sprite[] = [];

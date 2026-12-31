@@ -152,8 +152,8 @@ const CUES: readonly (readonly [at: number, cue: Cue])[] = [
 ];
 /** A tear runs down its cheek, and does not get far. */
 const TEAR = [8400, 9500] as const;
-/** While its face tells everything, nothing else is shown. */
-const CLOSE = [5200, 10_900] as const;
+/** While its face tells everything, nothing else is shown. The camera needs about a second to get there. */
+const CLOSE = [4700, 10_900] as const;
 /** The fog before it thins out, so that it can be seen how it stands there. */
 const CLEARS = [9800, 12_500] as const;
 /** From now on it does not move any more, and words may come. */
@@ -161,7 +161,7 @@ const STILL = 11_500;
 /** A light runs over the ice once all of it is still. */
 const SHEEN = { from: 10_900, lasts: 1300, x: [-330, 520] } as const;
 /** Whoever is left has climbed down meanwhile. */
-const SET_OUT = CLOSE[0] + 300;
+const SET_OUT = CLOSE[0] + 1000;
 
 /** Its pose in the last seconds, in radians where it is an angle. */
 export interface Throes {

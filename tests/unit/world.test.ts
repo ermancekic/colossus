@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pack } from '../../web/src/world/atlas';
 import { Gait, strideLength } from '../../web/src/world/beast/gait';
 import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
+import { Glide } from '../../web/src/world/glide';
 import { beyond } from '../../web/src/world/edge-marks';
 import { FOESLOT_STRIDE, FoeSlot, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
 import { FOE_ACT, FOE_KIND, PLACE, type FoeAct, type FoeKind, type Place } from '../../web/src/generated/types';
@@ -53,6 +54,52 @@ describe('zoom', () => {
   });
 });
 
+describe('a glide', () => {
+  /** What it is after every picture of 16 ms until it is there. */
+  const way = (glide: Glide) => {
+    const values: number[] = [];
+    while (glide.update(16)) values.push(glide.value);
+    return values;
+  };
+  const steps = (values: readonly number[]) => values.slice(1).map((value, i) => value - values[i]!);
+
+  it('sets out at once, never turns back, lands softly and exactly', () => {
+    const glide = new Glide(2);
+    glide.to(3, 400);
+    const values = way(glide);
+    expect(values).toHaveLength(25);
+    expect(values.at(-1)).toBe(3);
+    expect(glide.moves).toBe(false);
+    const moved = steps([2, ...values]);
+    for (const step of moved) expect(step).toBeGreaterThan(0);
+    expect(moved[0]).toBeGreaterThan(0.03);
+    expect(moved.at(-1)).toBeLessThan(0.01);
+  });
+
+  it('does not jerk when it is sent elsewhere on the way', () => {
+    const glide = new Glide(1);
+    glide.to(2, 400);
+    const before = [1];
+    for (let i = 0; i < 12; i++) {
+      glide.update(16);
+      before.push(glide.value);
+    }
+    glide.to(1, 400);
+    const all = steps([...before, ...way(glide)]);
+    // A step is up to 0.06 long. It would lose all of that at once.
+    for (const jerk of steps(all).map(Math.abs)) expect(jerk).toBeLessThan(0.02);
+    expect(glide.value).toBe(1);
+  });
+
+  it('is there at once if it has no time', () => {
+    const glide = new Glide(1);
+    glide.to(2, 400);
+    glide.update(16);
+    glide.to(2, 0);
+    expect([glide.value, glide.update(16)]).toEqual([2, false]);
+  });
+});
+
 /** With the height of the lower bar in device pixels, see ui/scale.ts. */
 const SCREENS = [
   [1280, 720, 108],
@@ -66,7 +113,7 @@ describe('camera', () => {
   it.each(SCREENS)('keeps the nearest lane of the road above the lower bar at %i x %i', (width, height, bar) => {
     const camera = new Camera();
     for (const step of zoomSteps(width, height)) {
-      camera.fit(width, height, step, bar);
+      camera.fit(width, height, fitZoom(width, height, step), bar);
       // Hounds and raiders run up to eight units before the walking line.
       expect(camera.homeY + 9 * camera.zoom).toBeLessThan(height - bar);
       expect(Number.isInteger(camera.homeY)).toBe(true);
@@ -76,7 +123,7 @@ describe('camera', () => {
   it('lets the beast look over a wide card on the road, but keeps the roofs in the picture', () => {
     const camera = new Camera();
     const card = 376;
-    camera.fit(1366, 768, 0, 108);
+    camera.fit(1366, 768, 1, 108);
     expect([0, 108].map((hidden) => camera.over(hidden, false))).toEqual([0, 0]);
     // Lying it has its head on the road, and the picture rises further.
     camera.move(0, -camera.over(card, true), 0);
@@ -86,10 +133,10 @@ describe('camera', () => {
     expect(768 - camera.groundY + 90).toBeGreaterThan(card);
     expect(camera.groundY - 290).toBeGreaterThan(100);
     // From nearby there is less sky, and a town above the edge would be worse.
-    camera.fit(1366, 768, 1, 108);
+    camera.fit(1366, 768, 2, 108);
     camera.move(0, -camera.over(card, false), 0);
     expect(camera.groundY - 2 * 290).toBeGreaterThan(0);
-    camera.fit(1366, 700, 1, 108);
+    camera.fit(1366, 700, 2, 108);
     expect(camera.over(card, false)).toBe(0);
   });
 });
@@ -149,7 +196,7 @@ describe('the plane before the eye', () => {
 describe('leaning towards danger', () => {
   const homeOf = (width: number, height: number) => {
     const camera = new Camera();
-    camera.fit(width, height, 0);
+    camera.fit(width, height, fitZoom(width, height, 0));
     return camera.home;
   };
   const at = (kind: Threat['kind'], ...places: number[]): Threat[] => places.map((x) => ({ kind, x }));

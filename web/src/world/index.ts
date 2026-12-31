@@ -8,9 +8,10 @@ import { sounds } from '../sound';
 import { Beast } from './beast/beast';
 import { Freezing } from './beast/freezing';
 import { Spring } from './beast/spring';
-import { Camera, onGround, zoomSteps } from './camera';
+import { Camera, fitZoom, onGround, zoomSteps } from './camera';
 import { HAND } from './cursors';
 import { EdgeMarks } from './edge-marks';
+import { Glide } from './glide';
 import { setDusk } from './land/dusk';
 import { Land } from './land/land';
 import { goalOf } from './land/valley';
@@ -69,6 +70,9 @@ const MAX_STEP_MS = 100;
 
 /** Pixels of scrolling that change the zoom by one step. */
 const WHEEL_NOTCH = 80;
+/** How long the picture takes from one step to the next, and to the face of the beast. */
+const ZOOM_MS = 420;
+const CLOSE_MS = 1_100;
 
 /** Pixels by which hot air moves what is seen through it, and how much light it adds. */
 const SWIMS = 2;
@@ -163,15 +167,20 @@ export async function createWorld(
   // ------------------------------------------------------------- screen
 
   let size = { width: 1, height: 1 };
-  /** The face of the beast fills the picture. */
+  /** The face of the beast fills the picture, and how far the camera has come on its way there, 0..1. */
   let near = false;
-  const fit = () => {
-    renderer.resize(size.width, size.height, 1);
-    const steps = zoomSteps(size.width, size.height);
-    if (steps.join() !== view.zooms.get().join()) view.zooms.set(steps);
-    // Fits once more. The window may have been larger when the step was chosen.
-    if (!steps.includes(view.zoom.get())) return view.zoom.set(0);
-    camera.fit(size.width, size.height, view.zoom.get(), view.bar.get() * devicePixelRatio, near);
+  const closing = new Glide(0);
+  /** The zoom at rest, and the logarithm of what it is right now: that way every step of it looks alike. */
+  let zoom = 1;
+  const zooming = new Glide(0);
+  const zoomTo = (ms: number) => {
+    zoom = fitZoom(size.width, size.height, view.zoom.get(), near);
+    zooming.to(Math.log(zoom), view.calm.get() ? 0 : ms);
+  };
+  /** Everything takes on the size of the window and the zoom of this very picture. */
+  const spread = () => {
+    const now = zooming.moves ? Math.exp(zooming.value) : zoom;
+    camera.fit(size.width, size.height, now, view.bar.get() * devicePixelRatio);
     land.fit();
     light.fit(camera);
     ice.fit(camera);
@@ -180,8 +189,11 @@ export async function createWorld(
     lamps.fit(camera);
     for (const layer of [shade.view, behind, water.wading, water.view, front, air, shine, signs])
       layer.scale.set(camera.zoom);
+    playing?.beast.fit(camera);
+  };
+  const fit = () => {
+    spread();
     if (!playing) return;
-    playing.beast.fit(camera);
     // Every plane takes its new place at once, without any time passing.
     playing.moment.dt = playing.moment.realDt = 0;
     arrange(playing, 0);
@@ -201,12 +213,21 @@ export async function createWorld(
     if (Math.abs(box.inlineSize - expected) > 2) {
       size = { width: Math.round(expected), height: Math.round(contentRect.height * devicePixelRatio) };
     }
+    renderer.resize(size.width, size.height, 1);
+    const steps = zoomSteps(size.width, size.height);
+    if (steps.join() !== view.zooms.get().join()) view.zooms.set(steps);
+    // The window may have been larger when the step was chosen.
+    if (!steps.includes(view.zoom.get())) view.zoom.set(0);
+    zoomTo(0);
     fit();
     // Resizing clears the canvas, and this runs after the picture of this frame has been drawn.
     paint();
   });
   watcher.observe(host, { box: 'device-pixel-content-box' });
-  const forgetZoom = view.zoom.subscribe(fit);
+  const forgetZoom = view.zoom.subscribe(() => {
+    zoomTo(ZOOM_MS);
+    if (!zooming.moves) fit();
+  });
   const forgetBar = view.bar.subscribe(fit);
   const abort = new AbortController();
   const { signal } = abort;
@@ -387,6 +408,9 @@ export async function createWorld(
     freezing.reset();
     breath.reset();
     held = hushed = 0;
+    near = false;
+    closing.to(0, 0);
+    zoomTo(0);
     view.hushed.set(false);
     view.still.set(false);
     mishaps.reset();
@@ -518,10 +542,14 @@ export async function createWorld(
     const lifted = calm ? higher : lift.follow(higher, moment.realDt);
     if (near !== (freezing.close && !calm)) {
       near = !near;
-      fit();
+      zoomTo(CLOSE_MS);
+      closing.to(near ? 1 : 0, calm ? 0 : CLOSE_MS);
     }
-    if (near) camera.move(...camera.towards(FACE), moment.dt);
-    else camera.move(look.x + shots.x + watch.x, look.y + shots.y - lifted, moment.dt);
+    closing.update(moment.realDt);
+    if (zooming.update(moment.realDt)) spread();
+    const [faceX, faceY] = camera.towards(FACE);
+    const x = lerp(look.x + shots.x + watch.x, faceX, closing.value);
+    camera.move(x, lerp(look.y + shots.y - lifted, faceY, closing.value), moment.dt);
     follow();
     tide.update(moment);
     hours.update(moment, tide, land.valley);

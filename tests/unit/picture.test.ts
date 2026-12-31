@@ -512,6 +512,52 @@ describe('a click', () => {
   });
 });
 
+describe('the zoom', () => {
+  /** Screen pixels per art pixel in every picture for so many milliseconds. */
+  const during = (ms: number) =>
+    Array.from({ length: ms / 50 }, () => {
+      screen.run(50);
+      return screen.zoom();
+    });
+  beforeEach(() => {
+    screen.show(loadSession(save));
+    screen.run(500);
+  });
+  afterEach(() => {
+    screen.view.calm.set(false);
+    screen.view.zoom.set(0);
+    screen.run(1_000);
+  });
+
+  test('glides from one step to the next, and rests on whole pixels', () => {
+    expect(screen.zoom()).toBe(2);
+    screen.view.zoom.set(1);
+    const seen = during(600);
+    expect(seen.filter((zoom) => zoom > 2 && zoom < 3).length).toBeGreaterThan(5);
+    expect(seen).toEqual(seen.toSorted());
+    expect(seen.at(-1)).toBe(3);
+    // Whoever changes their mind on the way does not have to wait for the end.
+    screen.view.zoom.set(0);
+    const back = during(200).at(-1)!;
+    screen.view.zoom.set(1);
+    expect(during(50)[0]).toBeLessThan(3);
+    expect(back).toBeGreaterThan(2);
+    expect(during(600).at(-1)).toBe(3);
+    expect(errors.mock.calls).toEqual([]);
+  });
+
+  test('is there at once for whoever wants less motion, and in a window of another size', () => {
+    screen.view.calm.set(true);
+    screen.view.zoom.set(1);
+    expect(during(50)).toEqual([3]);
+    screen.view.calm.set(false);
+    screen.resize(2560, 1440);
+    expect(during(50)).toEqual([4]);
+    screen.resize();
+    expect(during(50)).toEqual([3]);
+  });
+});
+
 describe('an error in one part of the picture', () => {
   /** The console hears of the same error only once, so every test has one of its own. */
   const fails = (why: string) => () => {

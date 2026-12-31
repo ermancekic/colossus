@@ -52,6 +52,7 @@ The simulation runs at a fixed 100 ms per tick. The frame loop collects real tim
 ## Graphics
 
 - World pixels are enlarged by whole factors, without smoothing, so that 430 to 600 of them fit into the height (2× at 1080p, so 960×540 visible). Below 800 screen pixels of height 1× applies, because belt and bars would otherwise cover the town there. The mouse wheel switches between the levels. The far level only exists where it shows more than empty sky, so only from about 1440p, the near one only where 340 world pixels still fit into the height: `view.zooms` tells the interface which levels there are at the moment.
+- **From one level to the next the camera glides** (`glide.ts`), 0.4 seconds with the wheel and a good second to the face of a beast that freezes to death. On the way the zoom takes every value in between, for all planes at once (`spread` in `world/index.ts`), and it always comes to rest on a whole number. It keeps its speed when it is sent elsewhere halfway. In a window that changes its size, and for whoever wants less motion, it is there at once.
 - Background layers, ground and everything on the ground the graphics draw directly, rounded to screen pixels, so that the slow walk looks smooth.
 - The colossus with its town is first drawn into a small texture at 1× and then enlarged. That way rotated parts stay in the same pixel grid.
 - The body consists of vertical strips that a wave of gait, tilt and breath shifts. Buildings and people follow the same curve and stay upright and sharp.
