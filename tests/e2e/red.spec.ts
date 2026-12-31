@@ -4,6 +4,8 @@ import { readyFor } from '../support/scenes.ts';
 
 test('build the Blood Altar and do every deed', async ({ page }) => {
   await playFile(page, readyFor('altar'));
+  // A slow computer takes a while to find a place, and until then the builders would find something else to do.
+  await page.keyboard.press('Space');
   await expect(button(page, 'Let blood')).toBeHidden();
   await button(page, /^Build$/).click();
   await button(page, /^Blood Altar\./).click();
