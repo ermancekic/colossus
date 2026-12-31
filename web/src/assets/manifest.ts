@@ -857,13 +857,15 @@ export const sites = spec({
 
 // ----------------------------------------------------------------- land
 
+type Plane =
+  'range' | 'hills' | 'copse' | 'pasture' | 'ground' | 'fore' | 'earth' | 'props' | 'dome' | 'peaks' | 'mist' | 'near';
+/** What lies hidden under a road, by name: in how many frames it moves, and what it is. */
+type Finds = Readonly<Record<string, readonly [frames: number, note: string]>>;
+
 /** Horizontal layers of one landscape, back to front. They tile every `w` px. */
 const land = (
   name: string,
-  words: Record<
-    'range' | 'hills' | 'copse' | 'pasture' | 'ground' | 'fore' | 'props' | 'dome' | 'peaks' | 'mist' | 'near',
-    string
-  > & { wonders: readonly [string, string, string] },
+  { wonders, finds, ...words }: Record<Plane, string> & { wonders: readonly [string, string, string]; finds: Finds },
 ) =>
   spec({
     range: { file: `land/${name}/range`, w: 640, h: 104, at: [0, 104], fill: '#8caab2', note: words.range },
@@ -872,6 +874,19 @@ const land = (
     pasture: { file: `land/${name}/pasture`, w: 640, h: 60, at: [0, 60], fill: '#88a249', note: words.pasture },
     ground: { file: `land/${name}/ground`, w: 320, h: 46, at: [0, 14], fill: '#8f6a4c', note: words.ground },
     fore: { file: `land/${name}/fore`, w: 320, h: 24, at: [0, 24], fill: '#476b3f', note: words.fore },
+    // What lies under the road, cut open where the grass before it ends.
+    earth: { file: `land/${name}/earth`, w: 1280, h: 176, at: [0, 0], fill: '#4a343a', note: words.earth },
+    finds: {
+      file: `land/${name}/finds`,
+      w: 96,
+      h: 64,
+      at: [48, 0],
+      tags: Object.fromEntries(Object.entries(finds).map(([find, [frames]]) => [find, frames])),
+      fill: '#6b4b41',
+      note: Object.values(finds)
+        .map(([, note]) => note)
+        .join(' '),
+    },
     props: {
       file: `land/${name}/props`,
       w: 32,
@@ -892,7 +907,7 @@ const land = (
       h: 240,
       at: foot(220, 240),
       fill: '#93b096',
-      note: words.wonders[0],
+      note: wonders[0],
     },
     'wonder-1': {
       file: `land/${name}/wonder-1`,
@@ -900,7 +915,7 @@ const land = (
       h: 240,
       at: foot(220, 240),
       fill: '#93b096',
-      note: words.wonders[1],
+      note: wonders[1],
     },
     'wonder-2': {
       file: `land/${name}/wonder-2`,
@@ -908,7 +923,7 @@ const land = (
       h: 240,
       at: foot(220, 240),
       fill: '#93b096',
-      note: words.wonders[2],
+      note: wonders[2],
     },
   });
 
@@ -920,6 +935,7 @@ export const meadow = land('meadow', {
   ground:
     'Worn migration path: grass edge at the top, earth with broken ruts, hoof prints, pebbles. The walking line is y 14.',
   fore: 'Foreground grass blades with a few flowers, fully opaque at the bottom edge.',
+  earth: 'Black soil, loam, a red band of clay and stony ground, with the roots of two old trees.',
   props:
     'Eight small things by the wayside: daisies, tall grass, stump, mushrooms, boulder, fallen branch, thistle, molehill.',
   dome: 'Tall sky for the wide view: deep blue-teal at the top, many soft steps down to a glowing cream horizon at y 600. Tiles horizontally.',
@@ -932,6 +948,16 @@ export const meadow = land('meadow', {
     'Wonder in the far hills: the half-buried stone statue of a walking beast from a forgotten people, overgrown, birches growing on its back.',
     'Wonder in the far hills: a high table mountain with a waterfall that turns to mist before it reaches the ground, a broken aqueduct leading to it.',
   ],
+  finds: {
+    hares: [4, 'Three hares asleep in a nest of hay, the smallest on top.'],
+    mole: [4, 'A mole with a candle on its helmet digs a tunnel.'],
+    wheel: [1, 'A broken cartwheel, and the shoe of whoever could not mend it.'],
+    calf: [1, 'The bones of a colossus that never grew up. A flower grows from them.'],
+    pot: [1, 'A jug full of coins that somebody meant to come back for.'],
+    worm: [4, 'An earthworm on its way.'],
+    ants: [4, 'An anthill with a chamber for the eggs, one for the crumbs and one for the queen.'],
+    bulbs: [1, 'Three bulbs that wait for spring.'],
+  },
 });
 
 export const highland = land('highland', {
@@ -941,6 +967,7 @@ export const highland = land('highland', {
   pasture: 'Stony slope with sparse yellow-green grass and heather.',
   ground: 'Gravel path between flat rocks. The walking line is y 14.',
   fore: 'Dry grass, heather and stones in the foreground, opaque at the bottom edge.',
+  earth: 'Thin gravelly soil over slate, split by the frost, and solid rock further down.',
   props: 'Eight small things: heather, lichen boulder, cairn, dry shrub, bones, split rock, thistle, snow patch.',
   dome: 'Tall sky for the wide view: cold clear blue at the top, many soft steps down to a thin warm horizon at y 600. Tiles horizontally.',
   peaks:
@@ -952,6 +979,15 @@ export const highland = land('highland', {
     'Wonder in the far hills: a frozen waterfall between two needles of rock, with the remains of a rope bridge high above.',
     'Wonder in the far hills: the ruined watchtower of a giant people on a crag, half of it collapsed, a torn banner still flying.',
   ],
+  finds: {
+    marmots: [4, 'Marmots that snore in their hay, one in a nightcap.'],
+    crystals: [4, 'A hollow full of violet crystals. They glitter.'],
+    gold: [1, 'A vein of gold, and the pick that is still stuck in it.'],
+    ammonite: [1, 'A snail of stone as large as a cartwheel. All of this was a sea once.'],
+    pool: [4, 'Drop after drop falls into a dark pool.'],
+    mine: [4, 'An old gallery with a cart, and a lantern that still burns.'],
+    ram: [1, 'The skull of a ram, its horns wound twice.'],
+  },
 });
 
 export const ruins = land('ruins', {
@@ -961,6 +997,7 @@ export const ruins = land('ruins', {
   pasture: 'Courtyards and garden walls, steps, grass in the joints, fallen columns.',
   ground: 'Paved street with ruts, grass and moss in the joints. The walking line is y 14.',
   fore: 'Weeds, ivy and rubble at the near side of the street, opaque at the bottom edge.',
+  earth: 'Rubble and old walls, and below them the larger stones of somebody even older.',
   props:
     'Eight small things: clay jug, chair with three legs, stump of a column, head of a statue, doll, candlestick, broken wheel, a pair of shoes put neatly side by side.',
   dome: 'Tall sky for the wide view: matt blue at the top, down to dusty gold at the horizon. Tiles horizontally.',
@@ -973,6 +1010,15 @@ export const ruins = land('ruins', {
     'Wonder in the far hills: a bridge that ends in the middle of the air, on it a single house with a light in the window.',
     'Wonder in the far hills: a bell tower as high as a mountain, the bell is gone and rays of sun fall through.',
   ],
+  finds: {
+    sleeper: [4, 'A cellar in which one of the Hushed has gone to bed early. A candle burns.'],
+    wine: [1, 'Barrels and bottles, and one glass that nobody has emptied.'],
+    face: [5, 'A face of stone. Now and then it opens its eyes.'],
+    drain: [4, 'An old pipe drips into a bowl.'],
+    mouse: [4, 'A mouse at its table, which is a spool of thread.'],
+    mosaic: [1, 'A piece of a floor with a sun that smiles.'],
+    jars: [1, 'Three tall jars. One of them has a crack and a plant in it.'],
+  },
 });
 
 /** A house that watches us: closed shutters, a gap with the dark behind it, and wide open with white hands on the sills. */
@@ -1026,6 +1072,7 @@ export const desert = land('desert', {
   pasture: 'Ripples in the sand, bones, stairs that the wind has half buried.',
   ground: 'Road of trodden sand with slabs of stone. The walking line is y 14.',
   fore: 'Dry grass, drifts of sand and stones at the near side of the road, opaque at the bottom edge.',
+  earth: 'Sand in slanting layers over red sandstone.',
   props:
     'Eight small things: skull with a flower, waterskin, sandal, oar, scorpion, cactus in bloom, broken jug, compass.',
   dome: 'Tall sky for the wide view: pale turquoise at the top, nearly white at the horizon. Tiles horizontally.',
@@ -1038,6 +1085,15 @@ export const desert = land('desert', {
     'Wonder in the far hills: a mirage. The gate to the Sunvale with its green valley, upside down in the air.',
     'Wonder in the far hills: a broken hourglass as large as a mountain. The dune below it is its sand.',
   ],
+  finds: {
+    fennecs: [4, 'A desert fox and her cub. Only the ears are awake.'],
+    spine: [1, 'Vertebrae, each as large as a hut.'],
+    lamp: [4, 'A lamp of brass, and something in it that would like to get out.'],
+    scarab: [4, 'A beetle rolls a ball that is larger than itself.'],
+    door: [1, 'A sealed door with two painted guards. One of them has fallen asleep.'],
+    well: [4, 'Water, far down, and a white fish without eyes in it.'],
+    ship: [1, 'The bow of a ship, a long way from any sea.'],
+  },
 });
 
 /** One rib of the vaults, near or far. The second one has the same outline, but other small things. */
@@ -1057,6 +1113,7 @@ export const fungal = land('fungal', {
   pasture: 'Cushions of moss, fairy rings, white sheets on a line.',
   ground: 'Soft dark road through the wood, with bright threads in it. The walking line is y 14.',
   fore: 'Moss and small glowing caps at the near side of the road, opaque at the bottom edge.',
+  earth: 'Dark soil, run through by bright threads that tie everything together.',
   props:
     'Eight small things: teapot with a mushroom, dancing shoes, watering can, lantern, doll in a coat of moss, glasses, snail shell, cradle.',
   dome: 'Tall sky for the wide view: greenish turquoise, milky at the horizon. Tiles horizontally.',
@@ -1069,6 +1126,15 @@ export const fungal = land('fungal', {
     'Wonder in the far hills: a mushroom as large as a mountain with a stair of lanterns around its stem, and a feast on top.',
     'Wonder in the far hills: a clearing with a ring of stems like a church. A shaft of light falls on a single bed.',
   ],
+  finds: {
+    home: [4, 'A door in a root, a round window with light, and boots on the mat.'],
+    heart: [4, 'Where all the threads meet there is a knot, and it beats.'],
+    lights: [4, 'A hollow with blue caps, and glow-worms on strings.'],
+    snail: [4, 'A snail asleep in its house. Its chimney smokes.'],
+    truffle: [1, 'A truffle with a crown on.'],
+    cocoon: [4, 'Something sleeps in a cocoon and turns over.'],
+    bones: [1, 'Somebody who lay down for a moment. Caps grow out of him by now, and he smiles.'],
+  },
 });
 
 /** The rows of a picture of the sea lie on the waterline, not on the walking line. */
@@ -1080,6 +1146,7 @@ export const sea = land('sea', {
   pasture: 'Flat water over sand, roofs just below the surface.',
   ground: 'Shallow water over a sunken road. The walking line is y 14.',
   fore: 'Small waves, foam and seaweed at the near side, opaque at the bottom edge.',
+  earth: 'Under water: the light sinks down to sand, weed and what the sea has taken.',
   props:
     'Eight small things: buoy with a nest, message in a bottle, shell with a lock, crab with a teacup, door with a cat that waits, starfish, oar with gloves, umbrella as a garden.',
   dome: 'Tall sky for the wide view: mother-of-pearl, light blue and then rose. Tiles horizontally.',
@@ -1092,6 +1159,15 @@ export const sea = land('sea', {
     'Wonder in the far water: the tail fin of something larger than a colossus, with a torn-off jetty on a chain.',
     'Wonder in the far water: a ship high in the branches of a dead tree, properly at anchor.',
   ],
+  finds: {
+    light: [4, 'A street lamp that still burns, with fish around it like moths.'],
+    octopus: [4, 'An octopus that has moved into a jar.'],
+    roof: [4, 'The roof of a house. Bubbles rise from its chimney.'],
+    diver: [4, 'The helmet of a diver, with somebody new in it.'],
+    chest: [4, 'A chest that a clam has made itself comfortable in.'],
+    shoal: [4, 'A shoal of small fish, and one that swims the other way.'],
+    anchor: [1, 'An anchor with a heart scratched into it.'],
+  },
 });
 
 /** What only the Shallow Sea has. */

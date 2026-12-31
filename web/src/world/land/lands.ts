@@ -20,7 +20,7 @@ import type { TextureStore } from '../scene';
 import type { Color } from './backdrop';
 import type { Rare } from './layer';
 
-/** The planes, the small things by the wayside and the wonders at the horizon. */
+/** The planes, the small things by the wayside and under the road, and the wonders at the horizon. */
 type LandArt = Readonly<Record<keyof typeof meadow, SpriteSpec>>;
 
 /** A picture that has these animations. */
@@ -62,6 +62,10 @@ export interface Landscape {
   readonly shine: number;
   /** Lies over the small things by the wayside, 0xrrggbb: whoever walks between them has to stand out. */
   readonly litter: number;
+  /** What burns or glows under the road in the dark, by its name in the picture of the finds: where in it, how far, and its color. */
+  readonly glows: Readonly<Record<string, readonly [x: number, y: number, radius: number, color: number]>>;
+  /** So many of the last rows of the grass before the road the earth below it hides, `OVERLAPS` at most: where they are one color. */
+  readonly rises: number;
   /**
    * The dark plane before the eye: what is only now and then in it, and how many
    * units it lies lower on small screens and while the beast rests, so that it hides nobody on the road.
@@ -77,7 +81,11 @@ export interface Landscape {
   readonly board: SpriteSpec | null;
 }
 
+/** So many units the earth begins above the foot of the grass before the road, if it rises as far as it can. */
+export const OVERLAPS = 8;
+
 const PLAIN = [0xffffff];
+const CANDLE = 0xffc870;
 /** Grass and stones, low enough and always welcome. */
 const GRASSES = { rare: [], lower: 0 };
 
@@ -91,6 +99,8 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     night: { light: [0.5, 0.49, 0.78], tint: [1, 1, 1.04], trace: [0.12, 0.02, 0.03] },
     shine: 0,
     litter: 0xffffff,
+    glows: { mole: [47, 24, 30, CANDLE] },
+    rises: 6,
     near: GRASSES,
     flutterers: [{ art: fx.butterfly, count: 5, tints: [0xffffff, 0xf0deb4, 0xe8785a] }],
     bolters: [{ art: fx.hare, count: 2, tints: PLAIN }],
@@ -107,6 +117,8 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     night: { light: [0.44, 0.52, 0.78], tint: [0.78, 1.08, 1.12], trace: [-0.12, 0.13, 0.08] },
     shine: 0,
     litter: 0xffffff,
+    glows: { mine: [61, 25, 34, CANDLE], crystals: [48, 36, 24, 0xc08ca0] },
+    rises: 0,
     near: GRASSES,
     flutterers: [],
     bolters: [],
@@ -124,6 +136,8 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     shine: 1,
     // They are of the same pale stone as the Hushed in their nightgowns.
     litter: 0xb4a5a8,
+    glows: { sleeper: [70, 34, 34, CANDLE], mouse: [62, 30, 22, CANDLE] },
+    rises: 3,
     near: {
       rare: [
         // The pillar with a hat on, and the hand of a statue. Never both at once.
@@ -147,6 +161,8 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     night: { light: [0.54, 0.54, 0.8], tint: [0.92, 0.98, 1.08], trace: [0, 0.02, 0.05] },
     shine: 0,
     litter: 0xffffff,
+    glows: { lamp: [48, 40, 26, 0xf9e4b2] },
+    rises: 0,
     near: {
       rare: [
         // Washing on a line between two ribs, a skull with bells, and a kite in the thorns: one after the other.
@@ -171,6 +187,13 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     night: { light: [0.53, 0.5, 0.74], tint: [1.04, 0.99, 1.08], trace: [0.05, 0.03, 0.06] },
     shine: 0,
     litter: 0xffffff,
+    glows: {
+      home: [58, 34, 36, 0xffd584],
+      heart: [48, 32, 34, 0xf56f9f],
+      lights: [48, 32, 40, 0x43b8b9],
+      snail: [43, 45, 22, 0xffd584],
+    },
+    rises: 2,
     near: GRASSES,
     flutterers: [{ art: fx.glowmoth, count: 7, tints: [0x9fe8dc, 0xf3b6d8, 0xfff2c8] }],
     bolters: [{ art: fx.snail, count: 2, tints: PLAIN }],
@@ -187,6 +210,8 @@ export const LANDS: Readonly<Record<Biome, Landscape>> = {
     night: { light: [0.48, 0.54, 0.82], tint: [0.86, 1.02, 1.12], trace: [0.02, 0.05, 0.08] },
     shine: 0,
     litter: 0xffffff,
+    glows: { light: [48, 13, 44, 0xffd27c], roof: [62, 52, 24, 0xffd27c] },
+    rises: 1,
     near: {
       rare: [
         // The duck on its chain, the shark in its hammock, and the crow with the key: never the first two at once.

@@ -19,7 +19,7 @@ const NEAR = 0.35;
 const CLEARING = 44;
 /** Enough for the widest screen at the smallest zoom. */
 const POOL = 64;
-const FROZEN = 0xc4d6e6;
+export const FROZEN = 0xc4d6e6;
 /** A footfall shakes everything within this many units, for this long. */
 const SHAKE_REACH = 95;
 const SHAKE_MS = 560;

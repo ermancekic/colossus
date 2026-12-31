@@ -12,8 +12,12 @@ import { VEIL, veil } from './veil';
  * `SHADE`: clouds throw their shadows on it. `QUAKE`: shivers under the feet.
  * `RARE`: single things are missing in most repetitions of the picture.
  * `WET`: the road, on which rain gathers in puddles.
+ * `DEEP`: its last rows come again and again below it.
  */
-type Feature = 'SEAM' | 'SHADE' | 'QUAKE' | 'LONE' | 'RARE' | 'WET';
+type Feature = 'SEAM' | 'SHADE' | 'QUAKE' | 'LONE' | 'RARE' | 'WET' | 'DEEP';
+
+/** So many rows at the foot of a picture that is `DEEP`. The last of them fits onto the first. */
+export const DEEP_ROWS = 64;
 
 /** A thing that would soon be known by heart if it came with every repetition of the picture. */
 export interface Rare {
@@ -69,6 +73,8 @@ uniform float uLap;
 #ifdef RARE
 /** Things that are only in some tiles, here and then ahead: first column, the one behind the last, every how many, which. */
 uniform vec4 uRare[${2 * RARITIES}];
+#endif
+#if defined(RARE) || defined(DEEP)
 /** Rows the picture lies lower, here and ahead. */
 uniform vec2 uLower;
 #endif
@@ -109,8 +115,13 @@ float tile(float column, float width) {
 #endif
 
 vec4 pick(vec4 place, vec2 cell) {
-  vec2 inside = vec2(tile(cell.x, place.z), clamp(cell.y, 0.0, place.w - 1.0));
-  return texelFetch(uAtlas, ivec2(place.xy + inside), 0);
+#ifdef DEEP
+  float below = cell.y - place.w;
+  float row = below < 0.0 ? cell.y : place.w - ${DEEP_ROWS}.0 + mod(below, ${DEEP_ROWS}.0);
+#else
+  float row = clamp(cell.y, 0.0, place.w - 1.0);
+#endif
+  return texelFetch(uAtlas, ivec2(place.xy + vec2(tile(cell.x, place.z), row)), 0);
 }
 
 #ifdef RARE
@@ -175,7 +186,12 @@ void main() {
 #endif
 #ifdef RARE
   if (lacking(cell, beyond ? uAhead.z : uHere.z, beyond ? ${RARITIES} : 0)) discard;
+#endif
+#if defined(RARE) || defined(DEEP)
   from.y -= beyond ? uLower.y : uLower.x;
+#endif
+#ifdef DEEP
+  if (from.y < 0.0) discard;
 #endif
   vec4 color = pick(uHere, from);
 #ifdef SEAM
@@ -223,8 +239,10 @@ export interface LayerOptions {
   foot: number;
   /** How much of its color it loses behind the frost. */
   pale?: number;
-  /** Rows its last row goes on below the picture, so that a high camera sees no gap. */
+  /** Rows it goes on below the picture, so that a high camera sees no gap. Nothing is drawn below the edge of the screen. */
   below?: number;
+  /** It is so near that it stays at the lower edge of the screen when the picture rises. */
+  clings?: boolean;
   /** Height above the walking line up to which nearer planes hide it while the camera is low. Saves painting it. */
   covered?: number;
   /** How much its bright sides shine under the red moon, 0..1. */
@@ -360,7 +378,7 @@ export class LandLayer {
 
   /** Follows the beast and the camera. `slip` moves the picture ahead by some units. */
   scroll(beastX: number, camera: Camera, ms: number, frost: number, slip = 0): void {
-    const { parallax, sink, foot, below = 0, covered = 0, drift = 0 } = this.#options;
+    const { parallax, sink, foot, below = 0, covered = 0, drift = 0, clings } = this.#options;
     const { zoom } = camera;
     const u = this.#uniforms;
     this.#drifted += (drift * ms) / 1000;
@@ -373,10 +391,11 @@ export class LandLayer {
     u.uLap = this.#offset;
     // The frost is a wall across all layers, so it stands at the same place of the screen for each.
     u.uFrost = Math.round(frost - beastX - camera.x + this.#shift);
-    const y = camera.homeY - (foot + this.#height - Math.round(this.sunk)) * zoom + camera.sink(sink, parallax);
+    const sinks = clings ? Math.max(0, camera.sink(sink, parallax)) : camera.sink(sink, parallax);
+    const y = Math.round(camera.homeY - (foot + this.#height - Math.round(this.sunk)) * zoom) + sinks;
     this.view.position.y = y;
     const rows = covered && camera.y < LOW ? foot - covered : below;
-    u.uSize[1] = (this.#height + rows) * zoom;
+    u.uSize[1] = Math.min((this.#height + rows) * zoom, camera.height - y);
     this.view.visible = y < camera.height;
   }
 

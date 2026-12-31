@@ -1,0 +1,499 @@
+{
+  "frames": [
+    {
+      "filename": "finds 11:42:11 fennecs_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 1900
+    },
+    {
+      "filename": "finds 11:42:11 fennecs_1",
+      "frame": {
+        "x": 96,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 160
+    },
+    {
+      "filename": "finds 11:42:11 fennecs_2",
+      "frame": {
+        "x": 192,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 1300
+    },
+    {
+      "filename": "finds 11:42:11 fennecs_3",
+      "frame": {
+        "x": 288,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 160
+    },
+    {
+      "filename": "finds 11:42:11 spine_0",
+      "frame": {
+        "x": 384,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "finds 11:42:11 lamp_0",
+      "frame": {
+        "x": 480,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 1500
+    },
+    {
+      "filename": "finds 11:42:11 lamp_1",
+      "frame": {
+        "x": 576,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 300
+    },
+    {
+      "filename": "finds 11:42:11 lamp_2",
+      "frame": {
+        "x": 672,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 1100
+    },
+    {
+      "filename": "finds 11:42:11 lamp_3",
+      "frame": {
+        "x": 768,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 300
+    },
+    {
+      "filename": "finds 11:42:11 scarab_0",
+      "frame": {
+        "x": 864,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 240
+    },
+    {
+      "filename": "finds 11:42:11 scarab_1",
+      "frame": {
+        "x": 960,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 240
+    },
+    {
+      "filename": "finds 11:42:11 scarab_2",
+      "frame": {
+        "x": 1056,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 240
+    },
+    {
+      "filename": "finds 11:42:11 scarab_3",
+      "frame": {
+        "x": 1152,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 240
+    },
+    {
+      "filename": "finds 11:42:11 door_0",
+      "frame": {
+        "x": 1248,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 1000
+    },
+    {
+      "filename": "finds 11:42:11 well_0",
+      "frame": {
+        "x": 1344,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 520
+    },
+    {
+      "filename": "finds 11:42:11 well_1",
+      "frame": {
+        "x": 1440,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 520
+    },
+    {
+      "filename": "finds 11:42:11 well_2",
+      "frame": {
+        "x": 1536,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 520
+    },
+    {
+      "filename": "finds 11:42:11 well_3",
+      "frame": {
+        "x": 1632,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 520
+    },
+    {
+      "filename": "finds 11:42:11 ship_0",
+      "frame": {
+        "x": 1728,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 64
+      },
+      "duration": 1000
+    }
+  ],
+  "meta": {
+    "app": "https://github.com/ermancekic/Pixelator",
+    "version": "0.1.2",
+    "image": "finds.sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1824,
+      "h": 64
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "fennecs",
+        "from": 0,
+        "to": 3,
+        "direction": "forward"
+      },
+      {
+        "name": "spine",
+        "from": 4,
+        "to": 4,
+        "direction": "forward"
+      },
+      {
+        "name": "lamp",
+        "from": 5,
+        "to": 8,
+        "direction": "forward"
+      },
+      {
+        "name": "scarab",
+        "from": 9,
+        "to": 12,
+        "direction": "forward"
+      },
+      {
+        "name": "door",
+        "from": 13,
+        "to": 13,
+        "direction": "forward"
+      },
+      {
+        "name": "well",
+        "from": 14,
+        "to": 17,
+        "direction": "forward"
+      },
+      {
+        "name": "ship",
+        "from": 18,
+        "to": 18,
+        "direction": "forward"
+      }
+    ],
+    "layers": [
+      {
+        "name": "hole",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "thing",
+        "opacity": 255,
+        "blendMode": "normal"
+      },
+      {
+        "name": "front",
+        "opacity": 255,
+        "blendMode": "normal"
+      }
+    ],
+    "slices": [],
+    "pivot": {
+      "x": 48,
+      "y": 32
+    }
+  }
+}

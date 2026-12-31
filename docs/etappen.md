@@ -32,6 +32,13 @@ What is built, what is still to come and where it plugs into the code. How work 
 | A release that people can download and play at once on Windows and Linux, and the number of downloads in the README | the game in a window of its own, packed by a workflow and published by the owner ([architektur.md](architektur.md#the-download)) |
 | Let a subagent audit everything the [Ponytail](https://github.com/DietrichGebert/ponytail) way, then fix what it finds | all 13 findings are fixed. Trying the download on GitHub’s machines showed a worse one: once the graphics card had started anew, land and beast were gone for good ([architektur.md](architektur.md#graphics)) |
 
+**31 December 2026**, after playing again:
+
+| What they said | What came of it |
+| --- | --- |
+| Zooming in and out should flow, not jump | the camera glides from one level to the next, also to the face of a beast that freezes to death ([architektur.md](architektur.md#graphics)) |
+| Zoomed out, the pixel art at the lower edge is stretched and looks ugly. Do not stretch it, draw more | the land is cut open below the road: six lands, each with an earth of its own and seven or eight things hidden in it, 43 in all ([grafikstil.md](grafikstil.md#under-the-road)) |
+
 ## What is there already
 
 **From stage 1**, more than the original core, because wishes were added along the way: the red way with the Blood Altar and three levels, eight kinds of attackers including the Wyrm, four blows of the beast, defense, fire, wounds, burials, the Book of Names, 16 encounters, “Burn the road”, moving on after the arrival.

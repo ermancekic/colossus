@@ -5,6 +5,7 @@ import { Head } from '../../generated/layout';
 import type { Camera } from '../camera';
 import { Glow } from '../light/glow';
 import type { Hours } from '../light/hours';
+import type { Lamps } from '../light/lamps';
 import { approach, clamp, colorOf, lerp, mixColor, smoothstep } from '../math';
 import type { WeatherView } from '../light/weather';
 import type { Tide } from '../red/tide';
@@ -15,9 +16,10 @@ import { borderNear } from './border';
 import { Clouds, NearClouds, Towers } from './clouds';
 import { Distant } from './distant';
 import { tints } from './dusk';
+import { Finds } from './finds';
 import { Flocks } from './flocks';
 import { Frost } from './frost';
-import { LANDSCAPES, planeOf, type Night, type PlaneName } from './lands';
+import { LANDSCAPES, OVERLAPS, planeOf, type Night, type PlaneName } from './lands';
 import { LandLayer, type LayerOptions } from './layer';
 import { Passage } from './passage';
 import { Props } from './props';
@@ -26,7 +28,10 @@ import { overcast } from './veil';
 import { Wake } from './wake';
 import { Giants, Wonders } from './wonders';
 
-type BandName = 'copse' | 'pasture' | 'ground' | 'verge' | 'fore' | 'near';
+/** Rows of the picture of the earth. */
+const EARTH_HEIGHT = meadow.earth.h;
+
+type BandName = 'copse' | 'pasture' | 'ground' | 'earth' | 'verge' | 'fore' | 'near';
 
 /**
  * The planes from the trees of the middle ground to the grass before the eye,
@@ -36,17 +41,19 @@ type BandName = 'copse' | 'pasture' | 'ground' | 'verge' | 'fore' | 'near';
 const BANDS = {
   copse: { parallax: 0.3, sink: 0.66, foot: 32, below: 30, bends: 7, edge: 90, air: 0.13, shade: 0.12 },
   pasture: { parallax: 0.55, sink: 0.82, foot: 0, below: 40, edge: 60, air: 0.05, shade: 0.17 },
-  // On a small screen it rises by the height of a card, and the grass before it does not.
-  ground: { parallax: 1, sink: 1, foot: -32, below: 300, edge: 40, air: 0, shade: 0.17 },
-  verge: { parallax: 1.16, sink: 1.14, foot: -46, below: 30, bends: 9, edge: 40, air: 0, shade: 0.17 },
-  fore: { parallax: 1.35, sink: 1.3, foot: -56, below: 90, bends: 11, edge: 40, air: 0, shade: 0.12 },
-  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 90, bends: 26, edge: 30, air: 0, shade: 0 },
+  ground: { parallax: 1, sink: 1, foot: -32, below: 30, edge: 40, air: 0, shade: 0.17 },
+  // Cut open right below the foremost grass, and moves with it. It goes on without end.
+  earth: { parallax: 1.35, sink: 1.3, foot: OVERLAPS - 56 - EARTH_HEIGHT, below: 1e4, edge: 40, air: 0, shade: 0 },
+  verge: { parallax: 1.16, sink: 1.14, foot: -46, below: 16, bends: 9, edge: 40, air: 0, shade: 0.17 },
+  fore: { parallax: 1.35, sink: 1.3, foot: -56, bends: 11, edge: 40, air: 0, shade: 0.12 },
+  near: { parallax: 2.1, sink: 1.8, foot: -56, below: 2, clings: true, bends: 26, edge: 30, air: 0, shade: 0 },
 } as const satisfies Record<BandName, LayerOptions & { edge: number; air: number; shade: number }>;
 
 const BAND_NAMES = Object.keys(BANDS) as BandName[];
 /** What is different about them, see `LandLayer`. */
 const FEATURES: Partial<Record<BandName, LayerOptions['features']>> = {
   ground: ['SEAM', 'SHADE', 'QUAKE', 'WET'],
+  earth: ['SEAM', 'DEEP'],
   near: ['SEAM', 'RARE'],
 };
 
@@ -165,6 +172,8 @@ export class Land {
   readonly #verge: LandLayer;
   readonly #ground: LandLayer;
   readonly #near: LandLayer;
+  readonly #earth: LandLayer;
+  readonly #finds: Finds;
   /** The ground of each landscape behind the frost. */
   readonly #rimes: readonly Texture[];
   readonly #props: Props;
@@ -247,6 +256,8 @@ export class Land {
     this.#verge = layers.verge;
     this.#ground = layers.ground;
     this.#near = layers.near;
+    this.#earth = layers.earth;
+    this.#finds = new Finds(textures, LANDSCAPES, BANDS.earth.parallax, OVERLAPS);
 
     const [high, low] = [new Container(), new Container()];
     for (const backdrop of this.#backdrops) {
@@ -273,7 +284,15 @@ export class Land {
       this.#props.far,
       this.#frost.behind,
     );
-    this.front.addChild(this.#props.near, layers.verge.view, layers.fore.view, layers.near.view, this.#nearClouds.view);
+    this.front.addChild(
+      this.#props.near,
+      layers.verge.view,
+      layers.fore.view,
+      layers.earth.view,
+      this.#finds.view,
+      layers.near.view,
+      this.#nearClouds.view,
+    );
   }
 
   /** Another journey begins: nothing has to change gradually. */
@@ -316,7 +335,7 @@ export class Land {
   /** After `setDusk`: everything here that is a plain picture takes on its colors. */
   darken({ crimson, reign }: Tide, { night, red }: Hours): void {
     this.#highClouds.view.tint = this.#lowClouds.view.tint = this.#nearClouds.view.tint = tints.cloud;
-    this.#props.far.tint = this.#props.near.tint = tints.wayside;
+    this.#props.far.tint = this.#props.near.tint = this.#finds.view.tint = tints.wayside;
     this.#reign = reign;
     // Then the red sky lies over all of it.
     this.#sky.painting.view.visible = reign < 1;
@@ -327,7 +346,7 @@ export class Land {
   #dusk = 0;
 
   /** `cold`: how cold sky and air are. `chill`: how strongly the frost behind us is felt, both 0..1. */
-  update(moment: Moment, hours: Hours, weather: WeatherView, cold: number, chill: number): void {
+  update(moment: Moment, hours: Hours, weather: WeatherView, lamps: Lamps, cold: number, chill: number): void {
     const camera = this.#camera;
     const ms = moment.realDt;
     const head = moment.frame.current;
@@ -360,7 +379,7 @@ export class Land {
     }
     this.#shadeAlong += (SHADE_DRIFT * ms) / 1000;
     this.#moveFar(moment, hours, weather, (isLast ? end : goal) - x, cold, chill);
-    this.#moveNear(moment, frost, seam, chill);
+    this.#moveNear(moment, lamps, frost, seam, chill);
     this.#giants.update(walked, moment.dt, frost - x, camera, !passage.passing && passage.left !== VALLEY);
     this.#roam(passage.left);
     const middle = this.#wonders.middle(x);
@@ -449,7 +468,7 @@ export class Land {
   }
 
   /** From the trees to the grass before the eye. */
-  #moveNear(moment: Moment, frost: number, seam: number, chill: number): void {
+  #moveNear(moment: Moment, lamps: Lamps, frost: number, seam: number, chill: number): void {
     const camera = this.#camera;
     const { beastX, realDt } = moment;
     for (const step of this.#steps) step.age += moment.dt;
@@ -457,7 +476,7 @@ export class Land {
     this.#settle();
     for (const { layer, edge, air, shade } of this.#bands) {
       layer.scroll(beastX, camera, realDt, frost, layer === this.#verge ? VERGE_SLIP : 0);
-      layer.freezeAhead(HOARFROST * chill);
+      if (layer !== this.#earth) layer.freezeAhead(HOARFROST * chill);
       layer.part(seam, edge, this.#reveal);
       layer.haze(this.#air, air + SWELTERS * this.swelter * Math.max(0, 1 - layer.parallax), 0.5);
       layer.shade(shade, this.#shadeAlong);
@@ -467,6 +486,8 @@ export class Land {
         layer.shiver(i, x - beastX - camera.x, left > 0 ? strength * left * left : 0, age * 0.034);
       }
     }
+    const top = this.#earth.view.position.y;
+    this.#finds.update(moment, camera, lamps, top, this.#here, this.#ahead, seam, this.#reveal);
   }
 
   #nightOf(land: number): Night {
@@ -493,11 +514,14 @@ export class Land {
 
   /** On a small screen the road is close to its lower edge, and so is whoever stands there. */
   #settle(): void {
+    const { height, homeY, zoom } = this.#camera;
+    // Right before the eye, so it stands on the lower edge of the screen, and makes room for the earth where that can be seen.
+    this.#near.sunk = 2 * ((height - homeY) / zoom + BANDS.near.foot);
     if (this.#here < 0) return;
-    const { height, zoom } = this.#camera;
     const cramped = clamp((ROOMY - height / zoom) / (ROOMY - CRAMPED), 0, 1);
     const sinks = Math.max(cramped, LIES_LOWER * smoothstep(0, 1, this.#rests));
     const [here, ahead] = [LANDSCAPES[this.#here]!, LANDSCAPES[this.#ahead]!];
     this.#near.lower(sinks * here.near.lower, sinks * ahead.near.lower);
+    this.#earth.lower(OVERLAPS - here.rises, OVERLAPS - ahead.rises);
   }
 }

@@ -15,6 +15,7 @@ import {
 } from '../../web/src/generated/types';
 import { t } from '../../web/src/i18n';
 import type { GameSession } from '../../web/src/sim/contract';
+import { LANDS } from '../../web/src/world/land/lands';
 import { People } from '../../web/src/world/life/people';
 import { WeatherView } from '../../web/src/world/light/weather';
 import { War } from '../../web/src/world/war';
@@ -555,6 +556,43 @@ describe('the zoom', () => {
     expect(during(50)).toEqual([4]);
     screen.resize();
     expect(during(50)).toEqual([3]);
+  });
+});
+
+describe('what lies hidden under the road', () => {
+  const { w, h } = LANDS.meadow.art.finds;
+  const found = () => screen.find('finds', { w, h });
+  beforeEach(() => {
+    screen.show(loadSession(save));
+    screen.resize(2560, 1440);
+    screen.view.zoom.set(-1);
+    screen.run(1_000);
+  });
+  afterEach(() => {
+    screen.view.zoom.set(0);
+    screen.resize();
+    screen.run(1_000);
+  });
+
+  test('is scattered all along it, never one thing on the other', () => {
+    const places = found()
+      .map((thing) => thing.getBounds())
+      .sort((a, b) => a.x - b.x);
+    expect(places.length).toBeGreaterThan(5);
+    for (const [i, place] of places.slice(1).entries()) expect(place.x).toBeGreaterThan(places[i]!.x + 2 * w);
+    // Below the road, and above the lower edge.
+    for (const { y } of places) expect([y > 1_100, y + 2 * h < 1_440]).toEqual([true, true]);
+  });
+
+  test('stays where it is in the earth while we walk by', () => {
+    const at = (thing: Sprite) => Math.round(thing.getBounds().x);
+    const before = new Map(found().map((thing) => [thing, at(thing)]));
+    screen.run(1_000);
+    const moved = found().flatMap((thing) => (before.has(thing) ? [before.get(thing)! - at(thing)] : []));
+    // Those that have come into the picture on the other side in the meantime are other things.
+    const steps = new Set(moved.filter((step) => step >= 0));
+    expect(steps.size).toBe(1);
+    expect(errors.mock.calls).toEqual([]);
   });
 });
 

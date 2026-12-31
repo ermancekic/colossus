@@ -14,6 +14,11 @@ import { clamp } from './math';
 const FOOTROOM = 56;
 /** So much of the road before the walking line has to be seen: the nearest lane, where hounds and raiders run. */
 const LANES = 12;
+/**
+ * From far away one looks into the earth below the road: this share of all the height beyond so many units goes to it,
+ * so many at most, and never what the roofs need below the belt, which hides so much more than the bar.
+ */
+const EARTH = { from: 540, share: 0.55, most: 100, belt: 2.4 } as const;
 /** Units from the walking line up to its chin and to the roofs on the highest deck, while it stands and while it lies. */
 const CHIN = [72, 12] as const;
 const ROOFS = [292, 252] as const;
@@ -61,6 +66,9 @@ export function zoomSteps(width: number, height: number): readonly ZoomStep[] {
 export const onGround = (worldX: number, beastX: number, zoom: number): number =>
   (Math.round(worldX * zoom) - Math.round(beastX * zoom)) / zoom;
 
+/** Units of the camera's way up for which what lies before the road sinks faster than the road. */
+const HURRIES = 30;
+
 /** A jolt swings this fast and is gone after a few of these times. */
 const JOLT_SWING_MS = 16;
 const JOLT_HALF_LIFE_MS = 75;
@@ -99,7 +107,10 @@ export class Camera {
     this.height = height;
     this.zoom = zoom;
     this.homeX = Math.round(Math.max(width * CENTER, Math.min(TAIL_ROOM * zoom, width - HEAD_ROOM * zoom)));
-    this.homeY = Math.round(height - Math.max(FOOTROOM * zoom, Math.ceil(bar) + LANES * zoom));
+    const foot = Math.max(FOOTROOM * zoom, Math.ceil(bar) + LANES * zoom);
+    const spare = height - foot - ROOFS[0] * zoom - EARTH.belt * bar;
+    const earth = Math.min(EARTH.most * zoom, EARTH.share * (height - EARTH.from * zoom), spare);
+    this.homeY = Math.round(height - foot - Math.max(0, earth));
     this.home.left = -this.homeX / zoom;
     this.home.right = (width - this.homeX) / zoom;
     this.move(this.x, this.y, 0);
@@ -139,11 +150,12 @@ export class Camera {
 
   /**
    * Screen pixels a plane lies lower because the camera is up, and because the
-   * ground shakes. `share` counts for the height, `near` for the shaking. When
-   * the picture rises, the grass before the road stays, or its roots would show.
+   * ground shakes. `share` counts for the height, `near` for the shaking. What
+   * lies before the road hurries ahead of it only for a few units, and rises
+   * together with it, or a gap would open between them.
    */
   sink(share: number, near: number): number {
-    const height = this.y < 0 && share > 1 ? 0 : this.y * share;
+    const height = share > 1 ? this.y + (share - 1) * clamp(this.y, 0, HURRIES) : this.y * share;
     return Math.round((height + this.#shaken(near)) * this.zoom);
   }
 

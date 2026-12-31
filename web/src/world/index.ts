@@ -581,7 +581,7 @@ export async function createWorld(
     land.darken(tide, hours);
     const cold = Math.max(moment.frame.current[Head.Cold]! / 1000, COLDEST * chill.value);
     land.veil = freezing.veil;
-    attempt('land', () => land.update(passing, hours, weather, cold, chill.value));
+    attempt('land', () => land.update(passing, hours, weather, lamps, cold, chill.value));
     attempt('life', () => life.update(moment));
     attempt('weather', () => freshen(passing));
     omens.gloom.breath = breath.value;

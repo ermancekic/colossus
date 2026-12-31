@@ -3,6 +3,7 @@ import { pack } from '../../web/src/world/atlas';
 import { Gait, strideLength } from '../../web/src/world/beast/gait';
 import { Camera, fitZoom, zoomSteps } from '../../web/src/world/camera';
 import { Glide } from '../../web/src/world/glide';
+import { nextOf } from '../../web/src/world/land/finds';
 import { beyond } from '../../web/src/world/edge-marks';
 import { FOESLOT_STRIDE, FoeSlot, Head, HEAD_STRIDE } from '../../web/src/generated/layout';
 import { FOE_ACT, FOE_KIND, PLACE, type FoeAct, type FoeKind, type Place } from '../../web/src/generated/types';
@@ -138,6 +139,39 @@ describe('camera', () => {
     expect(camera.groundY - 2 * 290).toBeGreaterThan(0);
     camera.fit(1366, 700, 2, 108);
     expect(camera.over(card, false)).toBe(0);
+  });
+
+  it('shows more of the earth below the road from far away, but never at the cost of the roofs', () => {
+    const camera = new Camera();
+    /** Units from the walking line down to the lower edge. */
+    const below = (width: number, height: number, zoom: number, bar: number) => {
+      camera.fit(width, height, zoom, bar);
+      return (height - camera.homeY) / zoom;
+    };
+    expect(below(2560, 1440, 2, 162)).toBeGreaterThan(130);
+    for (const [width, height, bar] of SCREENS) {
+      const steps = zoomSteps(width, height).map((step) => fitZoom(width, height, step));
+      const seen = steps.map((zoom) => below(width, height, zoom, bar));
+      expect(seen).toEqual(seen.toSorted((a, b) => b - a));
+      for (const [i, zoom] of steps.entries()) {
+        // Where the road lies deepest it is because the bar or the feet need it, whatever is above.
+        if (seen[i]! * zoom <= Math.max(56 * zoom, bar + 12 * zoom) + 1) continue;
+        camera.fit(width, height, zoom, bar);
+        expect(camera.homeY - 292 * zoom).toBeGreaterThan(2 * bar);
+      }
+    }
+  });
+
+  it('leaves no gap between the road and what lies before it, however far the picture rises or sinks', () => {
+    const camera = new Camera();
+    camera.fit(2560, 1440, 2, 162);
+    for (let y = -400; y <= 400; y += 10) {
+      camera.move(0, y, 0);
+      const ahead = (camera.sink(1.3, 1.35) - camera.sink(1, 1)) / camera.zoom;
+      expect(ahead).toBeGreaterThanOrEqual(0);
+      // The road goes on behind the grass for a while.
+      expect(ahead).toBeLessThan(14);
+    }
   });
 });
 
@@ -363,4 +397,14 @@ describe('gait', () => {
     walk(gait, x, 0, 2);
     for (const foot of gait.feet) expect(foot).toMatchObject({ swing: -1, lift: 0 });
   });
+});
+
+it.each([7, 8])('nobody finds the same thing twice before nearly all others: %i of them', (count) => {
+  const found = Array.from({ length: 6 * count }, (_, i) => nextOf(i - 2 * count, count));
+  for (const [i, thing] of found.entries()) {
+    expect(thing).toBeGreaterThanOrEqual(0);
+    expect(found.slice(i + 1, i + count - 1)).not.toContain(thing);
+  }
+  for (let thing = 0; thing < count; thing++) expect(found.filter((other) => other === thing)).toHaveLength(6);
+  expect(found.slice(0, count)).not.toEqual(found.slice(count, 2 * count));
 });

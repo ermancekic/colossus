@@ -22,7 +22,8 @@ import {
 } from '../../web/src/assets/manifest';
 import { BIOME, type Biome, SITE_KIND } from '../../web/src/generated/types';
 import { ATLAS_WIDTH } from '../../web/src/world/atlas';
-import { LANDS, type PlaneName } from '../../web/src/world/land/lands';
+import { LANDS, OVERLAPS, type PlaneName } from '../../web/src/world/land/lands';
+import { DEEP_ROWS } from '../../web/src/world/land/layer';
 import {
   BOARDS,
   CHIMNEYS,
@@ -147,10 +148,12 @@ test('a palette has at most 32 colors, and each of them once', () => {
 });
 
 /** The first row from which on a plane has no hole, or one would look through it at what the planes behind it leave out. */
-const DENSE: Partial<Record<PlaneName, number>> = { dome: 0, range: 69, hills: 41, pasture: 26, ground: 2, fore: 23 };
+const DENSE: Partial<Record<PlaneName, number>> = {
+  ...{ dome: 0, range: 69, hills: 41, pasture: 26, ground: 2, fore: 23, earth: 0 },
+};
 
 describe.each(BIOME)('the planes of the landscape %s', (land) => {
-  const planes = Object.entries(LANDS[land].art).filter(([name]) => name !== 'props' && !name.startsWith('wonder'));
+  const planes = Object.entries(LANDS[land].art).filter(([name]) => !/^(props|finds|wonder.*)$/.test(name));
   const here = planes.filter(([, spec]) => drawn.includes(spec));
 
   test('have no holes where nothing lies behind them', () => {
@@ -165,6 +168,21 @@ describe.each(BIOME)('the planes of the landscape %s', (land) => {
 
   test('go on without a seam', () => {
     for (const [, spec] of here) expectNoSeam(spec);
+  });
+
+  test('and so does the earth on its way down: nothing below a road is stretched', () => {
+    const { earth } = LANDS[land].art;
+    const { data } = pixelsOf(earth);
+    const depths = { x: 0, y: 0, w: DEEP_ROWS, h: earth.w };
+    expectToGoOn(depths, (depth, column) => data[(earth.h - DEEP_ROWS + depth) * earth.w + column], earth.file);
+  });
+
+  test('of the last rows of the grass only those are hidden by the earth that are one color', () => {
+    const { art, rises } = LANDS[land];
+    const { data } = pixelsOf(art.fore);
+    const hidden = data.subarray((art.fore.h - rises) * art.fore.w);
+    expect(new Set(hidden).size).toBeLessThan(2);
+    expect(rises).toBeLessThanOrEqual(OVERLAPS);
   });
 });
 
@@ -194,24 +212,26 @@ const SLOPE = 2;
 function expectNoSeam(spec: SpriteSpec, tags?: readonly string[]): void {
   const { data, width } = pixelsOf(spec);
   const boxes: readonly Box[] = tags ? framesOf(spec, tags) : [{ x: 0, y: 0, w: spec.w, h: spec.h }];
-  for (const { x, y, w, h } of boxes) {
-    const at = (column: number, row: number) => data[(y + row) * width + x + column];
-    /** Pixels of the next column whose color is not to be found beside them in this one. */
-    const breaks = (column: number, next: number) => {
-      let count = 0;
-      for (let row = 0; row < h; row++) {
-        let from = Math.max(0, row - SLOPE);
-        const to = Math.min(h - 1, row + SLOPE);
-        while (from <= to && at(column, from) !== at(next, row)) from++;
-        if (from > to) count++;
-      }
-      return count;
-    };
-    const inside = Array.from({ length: w - 1 }, (_, column) => breaks(column, column + 1)).sort((a, b) => a - b);
-    const usual = inside[Math.floor(0.99 * (inside.length - 1))]!;
-    const what = `${spec.file}: pixels that break off where the right edge meets the left one`;
-    expect(breaks(w - 1, 0), what).toBeLessThanOrEqual(usual);
-  }
+  for (const box of boxes) expectToGoOn(box, (column, row) => data[(box.y + row) * width + box.x + column], spec.file);
+}
+
+function expectToGoOn({ w, h }: Box, at: (column: number, row: number) => number | undefined, file: string): void {
+  /** Pixels of the next column whose color is not to be found beside them in this one. */
+  const breaks = (column: number, next: number) => {
+    let count = 0;
+    for (let row = 0; row < h; row++) {
+      let from = Math.max(0, row - SLOPE);
+      const to = Math.min(h - 1, row + SLOPE);
+      while (from <= to && at(column, from) !== at(next, row)) from++;
+      if (from > to) count++;
+    }
+    return count;
+  };
+  const inside = Array.from({ length: w - 1 }, (_, column) => breaks(column, column + 1)).sort((a, b) => a - b);
+  const usual = inside[Math.floor(0.99 * (inside.length - 1))]!;
+  expect(breaks(w - 1, 0), `${file}: pixels that break off where the end meets the beginning`).toBeLessThanOrEqual(
+    usual,
+  );
 }
 
 function framesOf(spec: SpriteSpec, tags: readonly string[]): Box[] {

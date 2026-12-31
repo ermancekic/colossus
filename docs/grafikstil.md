@@ -49,13 +49,22 @@ The palettes of the lands and of the main project are locked. With at most 32 co
 
 ## Layers of a land
 
-All layers except the `props` repeat horizontally: where the right edge meets the left one, nothing may break off. Below its last row a layer goes on with that row, so keep calm areas there. From these rows on no pixel may be transparent, otherwise you see a hole:
+All layers except the `props` and the `finds` repeat horizontally: where the right edge meets the left one, nothing may break off. Below its last row a layer goes on with that row, but only behind something nearer that hides it. **Nothing that can be seen is ever stretched.** From these rows on no pixel may be transparent, otherwise you see a hole:
 
-| Layer | `dome` | `range` | `hills` | `pasture` | `ground` | `fore` |
-| --- | --- | --- | --- | --- | --- | --- |
-| solid from row | 0 | 55 | 41 | 26 | 2 | 23, the last one |
+| Layer | `dome` | `range` | `hills` | `pasture` | `ground` | `fore` | `earth` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| solid from row | 0 | 69 | 41 | 26 | 2 | 23, the last one | 0 |
 
 `tests/unit/assets.test.ts` checks both. While a layer is still missing, the game shows the one of the meadow. Groves belong to every land with wood (`grove-<land>-0` and `-1`). All other sites are the same for all lands until there are ones of their own under the same pattern, then always both.
+
+### Under the road
+
+Where the grass before the road ends, the land is cut open. The further away you look from, the more of it you see.
+
+- **`earth`**, 1280 × 176: what the ground of this land is made of, in four or five broad bands that get darker on their way down. The first eight rows are roots or the dark foot of the grass. The last 64 rows come again and again below the picture, so they are calm and fit onto themselves from top to bottom as well, no stone crosses their edge. Draw 640 columns, double them with `copy`, and give each half one or two large things that the other one does not have: an old tree, a sunken boulder, a rib.
+- **`finds`**, frames of 96 × 64, one tag for each of the seven or eight in a land: a burrow, a cellar, a lamp that somebody has lost. Each of them is a little story that you understand without a word, and at least every second one moves. They begin six rows below the upper edge of the earth. Caves have the darkest tone of the land and light from inside, animals are 14 to 18 pixels long, people 15 high. In the Shallow Sea they stand on the sea floor, at row 54.
+- What shines in there at night is in `glows` in `land/lands.ts`, and how many of the last rows of the grass the earth hides in `rises`.
+- Neighbors in the manifest never lie side by side on the way, and until something comes again you have seen all the others.
 
 ## Icons
 

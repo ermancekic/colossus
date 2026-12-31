@@ -82,7 +82,7 @@ The interface follows the art style and must visibly fit it, icons and ornaments
 - Measure frame rates only when nothing else is running. The script warns.
 - Shut down your own servers and browsers at the end.
 - **On the PC only:** The Visual Studio linker is missing there, so Rust builds with the GNU toolchain. It is set per folder, also for every new worktree: `rustup override set 1.101-x86_64-pc-windows-gnu`. The `npm` commands set the matching linker themselves, for `cargo` by hand it is in `colossus-wt/.cargo/config.toml`, not in the repo.
-- The Pixelator projects of the first stage are only on the laptop, those of the second only on the PC. What is missing, `import_png` fetches from `web/public/assets`.
+- The Pixelator projects of the first stage are only on the laptop, those of the second only on the PC. The earth under the road was drawn in the cloud. What is missing, `import_png` fetches from `web/public/assets`.
 
 ## Testing
 
